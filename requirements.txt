@@ -22,6 +22,7 @@ cdsapi>=0.7.4
 
 # API framework (used by tests importing api/main.py outside the container)
 fastapi>=0.115.0
+httpx2>=2.0       # required by starlette.testclient (tests/test_api.py)
 
 # Causal layer (causal/)
 statsmodels>=0.14
