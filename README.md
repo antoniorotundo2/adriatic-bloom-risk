@@ -5,8 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A geospatial information system that combines free satellite data and in-situ
-monitoring to map the **phytoplankton bloom risk** along the Romagna coast (northern Adriatic), with
-**quantified uncertainty** on every prediction, and a causal analysis of the
+monitoring to map the phytoplankton bloom risk along the Romagna coast (northern Adriatic), with an
+uncertainty interval on every prediction, and a causal analysis of the
 effect of the Po river discharge on chlorophyll.
 
 > **Technical report:** a working-paper writeup of this project (method, results, positioning and limitations) is available at [`docs/technical-report.md`](docs/technical-report.md), and as a citable preprint on Zenodo (DOI above).
@@ -81,7 +81,7 @@ docker compose exec db psql -U sit_user -d sit_microalghe \
 ```
 
 The system starts with **demo data** (5 cells along the coast, from the Po mouth
-to Cattolica) - see `db/init.sql`. No real data is needed to see it working.
+to Cattolica), defined in `db/init.sql`. No real data is needed to see it working.
 
 ### Pipeline (real data -> model)
 
@@ -99,15 +99,15 @@ make run         # rebuild the API to serve the new predictions
 ### Causal analysis
 
 ```bash
-make causal      # Step A (transparent) + Step B (DoWhy with refuters)
+make causal      # Steps A to D and the report figures
 ```
 
 See `causal/README.md` for the DAG, results and assumptions.
 
 ## Data availability
 
-Satellite data (Sentinel, Copernicus, ERA5) and Po discharge are public and are
-not stored in the repository (they are reproduced by the scripts in `pipeline/`).
+Satellite data (Copernicus Marine), ERA5 wind and GloFAS Po discharge are public
+and are not stored in the repository; the scripts in `pipeline/` download them.
 In-situ chemical-physical data (temperature, transparency, chlorophyll-a) for
 the five cells, January-September 2025, was obtained from the ARPAE-Daphne
 oceanographic unit under the Italian environmental-information act (D.Lgs.
@@ -122,26 +122,21 @@ Anyone can request it directly from the ARPAE-Daphne oceanographic unit.
 - `pipeline/` - ingestion, feature engineering, training
 - `webmap/` - Leaflet web map (static front-end)
 - `causal/` - causal analysis layer
-- `tests/` - API tests
+- `tests/` - unit and API tests
 - `.github/` - CI (lint + tests)
 
 ## Roadmap
 
 - [x] Skeleton: PostGIS, API, web map, demo data
-- [x] Layer 1: real chlorophyll ingestion (Copernicus Marine) + map layer
-- [x] Layer 2: robust cleaning + drivers (SST, wind, Po discharge) + features
-- [x] Layer 3: LightGBM + conformal, derived risk, real predictions on the map
+- [x] Real chlorophyll ingestion (Copernicus Marine) + map layer
+- [x] Cleaning + drivers (SST, wind, Po discharge) + features
+- [x] LightGBM + conformal, derived risk, real predictions on the map
 - [x] Multi-year scaling: ingestion and features over several seasons, tested on an unseen year
-- [x] Layer 7 (`causal/`): Po effect estimated (Steps A-C: transparent regression, fixed effects, DoWhy with refuters)
-- [x] Step D (`causal/`): effect heterogeneity via causal forest (EconML), spatial pattern found (effect concentrated near the Po delta), no interpretable temporal trend
-
-## UI refinements
-
-Web-map polish:
-
+- [x] Po effect estimate (`causal/`, Steps A to C: transparent regression, fixed effects, DoWhy with refuters)
+- [x] Effect heterogeneity (`causal/`, Step D: causal forest); the effect is concentrated near the Po delta, with no temporal trend
 - [x] Show the date of the displayed data on the map.
-- [x] Clarify in the legend that the cells and grid are a demonstrative simplification (not the real transects).
-- [x] Make the header more informative (data period/coverage).
+- [x] State in the legend that the cells and grid are a demonstrative simplification (not the real transects).
+- [x] Show the data period in the map header
 
 ## Positioning and limitations
 
