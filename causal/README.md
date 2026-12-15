@@ -5,9 +5,9 @@ model estimates *where and when* chlorophyll is likely to rise; the causal
 analysis estimates *by how much* chlorophyll would change **if** the Po discharge
 changed, holding the disturbing factors (season, temperature, wind) fixed.
 
-The distinction matters: the predictive importance of a variable is not its
-causal effect. Season, for instance, is highly predictive precisely because it
-moves the Po discharge and chlorophyll together, confounding their link.
+A variable's predictive importance is not its causal effect. Season, for
+instance, is highly predictive because it moves the Po discharge and chlorophyll
+together, which confounds their link.
 
 ## Question
 
@@ -74,8 +74,7 @@ independently finds the effect is strongest. Restricting A/C to that
 non-representative subsample inflated their estimates. With full 5-cell SST
 coverage, A (+2.46) and C (+2.44) now sit within 5% of B (+2.34): the earlier
 gap was largely a sampling artefact of the SST bug, not a real discrepancy
-between adjustment strategies. This is a stronger, more coherent robustness
-result than before the fix.
+between adjustment strategies.
 
 ![Causal effect estimates across methods (apparent, Step A, Step C, Step B classical and clustered SE), with 95% CI](../docs/figures/causal_effects_comparison.png)
 
@@ -83,7 +82,7 @@ result than before the fix.
 for Step B uses classical (iid-errors) standard errors, which ignore that Po
 discharge and chlorophyll are autocorrelated within each cell over time.
 Re-estimating the same model with standard errors clustered by cell widens the
-interval from (+2.13, +2.54) to (+1.87, +2.81) - **+131% wider** - but the
+interval from (+2.13, +2.54) to (+1.87, +2.81), which is 131% wider, but the
 conclusion is unchanged: the effect stays positive and distinguishable from
 zero. With only 5 clusters the clustered interval is itself an approximation
 (few-cluster asymptotics are unreliable below ~20-30 clusters), so read this as
@@ -204,5 +203,5 @@ uniform along the coast.
   ones nearest the Po delta, where the effect is strongest) rather than a
   real methodological discrepancy.
 
-Correct phrasing of the results: *effect estimated and robust under the declared
-assumptions*, not *causal effect proven*.
+The results should be described as an effect estimated under the declared
+assumptions, not as a proven causal effect.

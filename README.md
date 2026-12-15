@@ -9,7 +9,7 @@ monitoring to map the **phytoplankton bloom risk** along the Romagna coast (nort
 **quantified uncertainty** on every prediction, and a causal analysis of the
 effect of the Po river discharge on chlorophyll.
 
-> **Technical report:** a working-paper writeup of this project (method, results, honest positioning and limitations) is available at [`docs/technical-report.md`](docs/technical-report.md), and as a citable preprint on Zenodo (DOI above).
+> **Technical report:** a working-paper writeup of this project (method, results, positioning and limitations) is available at [`docs/technical-report.md`](docs/technical-report.md), and as a citable preprint on Zenodo (DOI above).
 
 ![Web map: per-cell bloom risk and real Copernicus chlorophyll along the Romagna coast](docs/webmap.png)
 
@@ -132,12 +132,12 @@ Anyone can request it directly from the ARPAE-Daphne oceanographic unit.
 - [x] Layer 2: robust cleaning + drivers (SST, wind, Po discharge) + features
 - [x] Layer 3: LightGBM + conformal, derived risk, real predictions on the map
 - [x] Multi-year scaling: ingestion and features over several seasons, tested on an unseen year
-- [x] Layer 7 (`causal/`): Po effect estimated (Step A transparent + Step B DoWhy with refuters)
-- [x] Step C (`causal/`): effect heterogeneity via causal forest (EconML), spatial pattern found (effect concentrated near the Po delta), no interpretable temporal trend
+- [x] Layer 7 (`causal/`): Po effect estimated (Steps A-C: transparent regression, fixed effects, DoWhy with refuters)
+- [x] Step D (`causal/`): effect heterogeneity via causal forest (EconML), spatial pattern found (effect concentrated near the Po delta), no interpretable temporal trend
 
-## UI refinements (TODO)
+## UI refinements
 
-Planned web-map polishing, to complete in the refinement phase:
+Web-map polish:
 
 - [x] Show the date of the displayed data on the map.
 - [x] Clarify in the legend that the cells and grid are a demonstrative simplification (not the real transects).
@@ -145,17 +145,17 @@ Planned web-map polishing, to complete in the refinement phase:
 
 ## Positioning and limitations
 
-This project does not claim a novel ML method: gradient boosting, conformal
-prediction and - in the next layer - causal ML are all established methods,
-already applied to algal blooms in the literature. The contribution here is
-**fine geographic scale** (the Romagna transects, not the whole Adriatic),
-**operational integration** (a public, browsable system, not just a study), and
-**rigour on uncertainty** (every prediction carries a validated interval).
+The methods are not new: gradient boosting, conformal prediction and causal ML
+are established and have already been applied to algal blooms. What the project
+adds is a fine geographic scale (the Romagna coast rather than the whole
+Adriatic), a public system that can be browsed, and a validated interval on every
+prediction.
 
-Declared limits: remote sensing estimates chlorophyll/biomass, not species; the
-northern Adriatic coastal waters are optically complex (Case-2) and need local
-calibration; observational causal estimates rely on assumptions (no unobserved
-confounding) that are declared and discussed, not taken for granted.
+Limits: remote sensing estimates chlorophyll, not species. The northern Adriatic
+coastal waters are optically complex (Case-2) and need local calibration; the
+2025 ARPAE comparison in the technical report shows the satellite value
+overestimating by about a factor of two. Observational causal estimates assume
+no unobserved confounding, and the report discusses how far that holds.
 
 ## License
 
