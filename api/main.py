@@ -1,6 +1,6 @@
 """
-SIT API: serves bloom-risk predictions as GeoJSON, always with a point estimate
-plus an uncertainty interval (never a bare number).
+SIT API: serves bloom-risk predictions as GeoJSON, each with a point estimate
+and an uncertainty interval.
 """
 
 import json
@@ -33,9 +33,8 @@ def get_risk(
 ):
     """
     Return a GeoJSON FeatureCollection with the bloom risk per coastal cell.
-    Every feature carries risk_estimate (point estimate) together with
-    risk_lower and risk_upper (interval at the stated confidence level); the
-    central value is never returned alone.
+    Each feature has risk_estimate (point estimate), risk_lower and
+    risk_upper (interval at the stated confidence level).
     """
     target_date_clause = "AND p.ts = :ts" if ts else """
         AND p.ts = (SELECT MAX(ts) FROM predictions)

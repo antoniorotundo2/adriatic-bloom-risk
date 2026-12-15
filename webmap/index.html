@@ -141,7 +141,7 @@
 
   const overlays = {};
 
-  // RISK layer (model)
+  // Risk layer (model)
   fetch('/api/risk').then(r => r.json()).then(geo => {
     if (geo.features.length) {
       document.getElementById('data-date').textContent = geo.features[0].properties.date;
@@ -162,7 +162,7 @@
     buildControl();
   });
 
-  // CHLOROPHYLL layer (real), empty until ingestion has run
+  // Chlorophyll layer (observed), empty until ingestion has run
   fetch('/api/chlorophyll').then(r => r.json()).then(geo => {
     const layer = L.geoJSON(geo, {
       style: f => ({ color:'#0E2A35', weight:1, fillColor:chlColor(f.properties.chl_mean), fillOpacity:0.8 }),

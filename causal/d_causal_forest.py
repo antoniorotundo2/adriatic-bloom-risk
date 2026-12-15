@@ -128,7 +128,7 @@ def main():
     print("- If the yearly effect trends downward over 2018-2023, that would be")
     print("  directionally consistent with the documented oligotrophication of the")
     print("  northern Adriatic - an interesting hypothesis to state explicitly, not")
-    print("  a confirmed finding: 6 points are too few to establish a trend rigorously.")
+    print("  a confirmed finding: 6 points are too few to establish a trend.")
     print("- Wide, overlapping confidence intervals across cells or years mean the")
     print("  forest cannot distinguish them from a single constant effect - the")
     print("  conclusion in that case is 'no detectable heterogeneity with this data',")

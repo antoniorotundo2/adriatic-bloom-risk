@@ -1,7 +1,6 @@
 -- Initial SIT schema: monitoring stations, coastal cells and predictions.
--- Uncertainty (risk_lower / risk_upper) is native to the schema from the start,
--- not a column added later: it comes from conformal prediction (see
--- pipeline/train_model.py), computed together with the point estimate.
+-- risk_lower and risk_upper come from conformal prediction and are written
+-- together with the point estimate (see pipeline/train_model.py).
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 
@@ -22,8 +21,7 @@ CREATE TABLE IF NOT EXISTS coastal_cells (
     geom        GEOMETRY(Polygon, 4326) NOT NULL
 );
 
--- Predictions: one row per cell x date. The point estimate and the confidence
--- interval always travel together, never separately.
+-- Predictions: one row per cell and date, with point estimate and interval.
 CREATE TABLE IF NOT EXISTS predictions (
     id              SERIAL PRIMARY KEY,
     cell_id         INTEGER NOT NULL REFERENCES coastal_cells(id),

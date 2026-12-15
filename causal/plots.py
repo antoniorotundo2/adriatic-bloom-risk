@@ -1,14 +1,13 @@
 """
 Causal layer - figures for the technical report and README.
 
-Regenerates the 4 figures referenced in docs/technical-report.md from the
-current data/processed/features.csv, by reusing the fit() functions of Steps
-A-D - so a figure can never silently drift from the number the corresponding
-script prints.
+Regenerates the 6 figures referenced in docs/technical-report.md from the
+current data/processed/features.csv. It calls the fit() functions of Steps A-D,
+so the figures match the numbers those scripts print.
 
   1. Chlorophyll gradient from the Po delta southward.
   2. Causal effect estimates across methods (apparent, A, B classical/
-     clustered, C), with 95% CI - the convergence story from causal/README.md.
+     clustered, C), with 95% CI.
   3. Spatial heterogeneity (Step D): effect vs distance to the Po mouth.
   4. Temporal heterogeneity (Step D): effect by year.
   5. System architecture diagram (static redraw of the Mermaid flowchart in
@@ -71,10 +70,9 @@ def fig_chlorophyll_gradient():
 
 
 def fig_insitu_validation():
-    """Independent spatial check: does the in-situ ARPAE-Daphne series show
-    the same Po-delta gradient as the satellite record, on a different period
-    and with a different measurement method? mg/m3 and ug/l are numerically
-    equal, so no unit conversion is needed between the two sources."""
+    """Per-cell median chlorophyll, satellite (2018-2023) next to ARPAE-Daphne
+    in-situ (2025). mg/m3 and ug/l are numerically equal, so no unit
+    conversion is needed."""
     sat = pd.read_csv(FEATURES_CSV)
     sat_g = sat.groupby("cell_code").agg(chl=("chl", "median"), dist_po_km=("dist_po_km", "first"))
 
