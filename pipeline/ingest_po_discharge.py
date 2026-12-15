@@ -36,9 +36,10 @@ def main():
         request = {
             "system_version": ["version_4_0"], "hydrological_model": ["lisflood"],
             "product_type": ["consolidated"],
-            "variable": ["river_discharge_in_the_last_24_hours"],
-            "hyear": [str(year)], "hmonth": [f"{m:02d}" for m in args.months],
-            "hday": [f"{d:02d}" for d in range(1, 32)],
+            "variable": ["average_river_discharge_in_the_last_24_hours"],
+            "timespan": ["time_mean"],
+            "year": [str(year)], "month": [f"{m:02d}" for m in args.months],
+            "day": [f"{d:02d}" for d in range(1, 32)],
             "data_format": "netcdf", "download_format": "unarchived", "area": AREA,
         }
         client.retrieve(DATASET, request, out)
