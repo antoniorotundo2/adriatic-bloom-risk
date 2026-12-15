@@ -81,7 +81,8 @@ def _metrics(g):
     enough = len(g) >= 3
     return pd.Series({
         "n": len(g),
-        "spearman": g["chl_sat"].corr(g["chl_insitu"], method="spearman") if enough else np.nan,
+        # Spearman = Pearson on the ranks; avoids the scipy import pandas needs otherwise
+        "spearman": g["chl_sat"].rank().corr(g["chl_insitu"].rank()) if enough else np.nan,
         "pearson_log": (np.log10(g["chl_sat"]).corr(np.log10(g["chl_insitu"]))
                         if enough else np.nan),
         "bias_ratio": 10 ** d.median(),        # median satellite / in-situ
