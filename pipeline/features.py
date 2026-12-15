@@ -193,7 +193,7 @@ def add_features(df, cells):
     df = df.sort_values(["cell_code", "ts"]).reset_index(drop=True)
     df["year"] = df["ts"].dt.year
     df["month"] = df["ts"].dt.month
-    doy = df["ts"].dt.dayofyear
+    doy = df["ts"].dt.day_of_year
     df["doy_sin"] = np.sin(2 * np.pi * doy / 365.25)          # cyclic seasonality
     df["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)
     # Rolling medians WITHIN each (cell, year): they do not bridge the winter gap
