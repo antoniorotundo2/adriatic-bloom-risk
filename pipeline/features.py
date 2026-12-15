@@ -71,8 +71,8 @@ def read_cells(engine):
         return pd.DataFrame(c.execute(q).mappings().all())
 
 
-def clean_chlorophyll(cells):
-    ds, n = open_many(CHL_GLOB)
+def clean_chlorophyll(cells, pattern=CHL_GLOB):
+    ds, n = open_many(pattern)
     if ds is None:
         raise FileNotFoundError("No chlorophyll file found. Run ingest_satellite.py first.")
     print(f"Chlorophyll: {n} file(s)/year(s) merged.")

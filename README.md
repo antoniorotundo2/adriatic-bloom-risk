@@ -78,6 +78,7 @@ With the stack running:
 ```bash
 make ingest      # download all public data, multi-year (long: CDS/EWDS queue)
 make ingest-2025 # 2025 Jan-Sep into data/raw/validation_2025 (for the in-situ comparison)
+make validate-insitu # pair satellite chlorophyll with ARPAE samples (needs ingest-2025 and the ARPAE xlsx)
 make features    # build the feature table
 make train       # train the model, write predictions, replace the demo data
 make run         # rebuild the API to serve the new predictions

@@ -1,4 +1,4 @@
-.PHONY: install run stop stop-clear ingest ingest-2025 features train causal test
+.PHONY: install run stop stop-clear ingest ingest-2025 validate-insitu features train causal test
 
 # Create the virtualenv and install the pipeline dependencies
 install:
@@ -32,6 +32,10 @@ ingest-2025:
 	.venv/bin/python pipeline/ingest_sst.py --years 2025 --months 1-9 --out data/raw/validation_2025
 	.venv/bin/python pipeline/ingest_wind.py --years 2025 --months 1-9 --out data/raw/validation_2025
 	.venv/bin/python pipeline/ingest_po_discharge.py --years 2025 --months 1-9 --out data/raw/validation_2025
+
+# Pair the 2025 satellite chlorophyll with the ARPAE in-situ samples (needs ingest-2025)
+validate-insitu:
+	.venv/bin/python pipeline/validate_insitu.py
 
 # Build the feature table from the downloaded data
 features:
