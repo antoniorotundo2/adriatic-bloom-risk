@@ -1,12 +1,12 @@
 """
-Layer 2b - Multi-year feature engineering (robust cleaning + drivers).
+Layer 2b - Multi-year feature engineering (cleaning + drivers).
 
-Reads ALL downloaded years (data/raw/*_YYYY.nc) and merges them. It:
-  1. CLEANS chlorophyll: drops artefacts (>60 mg/m^3), aggregates with the MEDIAN.
-  2. Optional DRIVERS: SST (nearest VALID pixel, see note in read_sst), wind
+Reads all downloaded years (data/raw/*_YYYY.nc) and merges them. It:
+  1. Cleans chlorophyll: drops artefacts (>60 mg/m^3), aggregates with the median.
+  2. Adds optional drivers: SST (nearest valid pixel, see note in read_sst), wind
      (daily mean speed), Po discharge (max over the box = river channel) + 7-day lag.
-  3. Temporal/spatial FEATURES. Rolling windows and lag are computed WITHIN each
-     season (per year): they must not bridge the winter gap between two seasons.
+  3. Adds temporal and spatial features. Rolling windows and lags are computed
+     within each season (per year), so they do not bridge the winter gap.
 
 Run (with the docker containers up):  python pipeline/features.py
 """
@@ -79,7 +79,7 @@ def clean_chlorophyll(cells, pattern=CHL_GLOB):
     var = detect_var(ds, {"chl", "chlorophyll"})
     rows = []
     for _, cell in cells.iterrows():
-        # chlorophyll is patchy: average within the cell box (median, robust)
+        # chlorophyll is patchy: aggregate within the cell box (median, limits outlier weight)
         sub = ds[var].where(
             (ds.longitude >= cell.xmin) & (ds.longitude <= cell.xmax) &
             (ds.latitude >= cell.ymin) & (ds.latitude <= cell.ymax), drop=True)
@@ -105,11 +105,10 @@ def read_sst(cells):
     rows = []
     for _, cell in cells.iterrows():
         # SST is a smooth field, but the literal nearest-coordinate pixel can
-        # fall on a masked/land cell in this reprocessed product - systematic
-        # for some cells (always masked), not random (see causal/README.md,
-        # "SST data coverage"). Search a small box around the centroid and
-        # pick the CLOSEST pixel that is actually valid on ~all days, instead
-        # of blindly taking the nearest coordinate regardless of its mask.
+        # fall on a masked/land cell in this reprocessed product. This happens
+        # systematically for some cells (see causal/README.md, "SST data
+        # coverage"). Search a small box around the centroid and take the closest
+        # pixel that is valid on almost all days.
         box = ds[var].sel(
             longitude=slice(cell.cx - SST_SEARCH_RADIUS_DEG, cell.cx + SST_SEARCH_RADIUS_DEG),
             latitude=slice(cell.cy - SST_SEARCH_RADIUS_DEG, cell.cy + SST_SEARCH_RADIUS_DEG),
@@ -183,7 +182,7 @@ def read_po():
     df["ts"] = pd.to_datetime(df["time"]).dt.normalize()
     df = df[["ts", "po_discharge"]].dropna().sort_values("ts").reset_index(drop=True)
     df["po_discharge"] = df["po_discharge"].round(1)
-    # 7-day lag WITHIN each season (do not bridge the winter gap)
+    # 7-day lag within each season (does not bridge the winter gap)
     df["year"] = df["ts"].dt.year
     df["po_discharge_lag7"] = df.groupby("year")["po_discharge"].shift(7)
     return df.drop(columns="year")
@@ -196,7 +195,7 @@ def add_features(df, cells):
     doy = df["ts"].dt.day_of_year
     df["doy_sin"] = np.sin(2 * np.pi * doy / 365.25)          # cyclic seasonality
     df["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)
-    # Rolling medians WITHIN each (cell, year): they do not bridge the winter gap
+    # Rolling medians within each (cell, year): they do not bridge the winter gap
     g = df.groupby(["cell_code", "year"])["chl"]
     df["chl_med_7d"] = g.transform(lambda s: s.rolling(7, min_periods=3).median())
     df["chl_med_30d"] = g.transform(lambda s: s.rolling(30, min_periods=10).median())

@@ -33,9 +33,9 @@ def get_risk(
 ):
     """
     Return a GeoJSON FeatureCollection with the bloom risk per coastal cell.
-    Every feature ALWAYS carries three linked values: risk_estimate (point
-    estimate) and risk_lower / risk_upper (interval at the given confidence
-    level) -- never just the central value.
+    Every feature carries risk_estimate (point estimate) together with
+    risk_lower and risk_upper (interval at the stated confidence level); the
+    central value is never returned alone.
     """
     target_date_clause = "AND p.ts = :ts" if ts else """
         AND p.ts = (SELECT MAX(ts) FROM predictions)

@@ -1,8 +1,8 @@
 """
 Causal layer - Step D: heterogeneous effects with a causal forest (EconML).
 
-Steps A, B and C all estimate a SINGLE average effect of Po discharge on
-chlorophyll. This step asks a more ambitious question: does that effect VARY?
+Steps A, B and C all estimate a single average effect of Po discharge on
+chlorophyll. This step asks whether that effect varies:
 
   - Spatially: is the Po effect stronger near the delta (Casalborsetti) and
     weaker towards Cattolica?
@@ -14,19 +14,15 @@ to remove the influence of confounders, but instead of one coefficient it
 fits a flexible model of how the treatment effect varies with chosen
 "heterogeneity" variables (here: distance to the Po mouth, and year).
 
-Confounders (W): season (cyclic) and wind - the same choice as Step B,
-and for the same documented reason: SST has valid coverage for only 2 of the
-5 cells in this dataset, and including it would silently shrink this analysis
-to those 2 cells (see causal/README.md, Limitations).
+Confounders (W): season (cyclic) and wind, the same choice as Step B. SST is
+left out so the two steps stay directly comparable (see causal/README.md).
 
-HONESTY NOTE (read before trusting any heterogeneity numbers below): the
-dataset has only 5 distinct spatial units and 6 years. A causal forest is
-designed for many more distinct units; with so few, "heterogeneity" estimates
-are exploratory descriptions of this specific sample, not a validated general
-pattern. Confidence intervals are reported and should be inspected, not just
-point estimates.
+Caveat: the dataset has only 5 distinct spatial units and 6 years. A causal
+forest is designed for many more units; with so few, the heterogeneity
+estimates describe this sample and are exploratory, not a general pattern.
+Read the confidence intervals alongside the point estimates.
 
-RUN:  python causal/d_causal_forest.py
+Run:  python causal/d_causal_forest.py
 """
 
 import numpy as np
@@ -134,7 +130,7 @@ def main():
     print("  northern Adriatic - an interesting hypothesis to state explicitly, not")
     print("  a confirmed finding: 6 points are too few to establish a trend rigorously.")
     print("- Wide, overlapping confidence intervals across cells or years mean the")
-    print("  forest cannot distinguish them from a single constant effect - the honest")
+    print("  forest cannot distinguish them from a single constant effect - the")
     print("  conclusion in that case is 'no detectable heterogeneity with this data',")
     print("  which is itself a valid, reportable result.")
 

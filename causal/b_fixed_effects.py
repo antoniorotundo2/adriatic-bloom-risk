@@ -1,9 +1,9 @@
 """
 Causal layer - Step B: two-way fixed-effects robustness check.
 
-Adds a stronger, still fully transparent control on top of Step A (transparent
-estimate): a two-way fixed-effects regression that adjusts for confounders we
-did NOT explicitly model. Step C (DoWhy) formalises the reasoning separately.
+Adds a stricter control on top of Step A: a two-way fixed-effects regression
+that adjusts for confounders we did not explicitly model. Step C (DoWhy)
+formalises the reasoning separately.
 
 Idea: include one dummy variable per cell and one per year. This absorbs:
   - everything constant over time within a cell (bathymetry, distance to
@@ -12,13 +12,13 @@ Idea: include one dummy variable per cell and one per year. This absorbs:
     year, an anomalous rainy season - unobserved but cell-invariant shocks).
 
 The Po effect is then identified from the *within-cell, within-year*
-variation only - a much stricter bar than Step A's regression, and a direct,
-cheap answer to the "unobserved confounding" limitation stated in Steps A/B.
+variation only. That is a stricter condition than Step A's regression and a
+cheap response to the unobserved-confounding limitation noted in Steps A and B.
 
 This does not require any new library: it is an OLS regression with
 categorical (dummy) variables, using statsmodels (already a dependency).
 
-RUN:  python causal/b_fixed_effects.py
+Run:  python causal/b_fixed_effects.py
 """
 
 import pandas as pd
@@ -28,13 +28,10 @@ FEATURES_CSV = "data/processed/features.csv"
 
 TREATMENT = "po_discharge_lag7"
 OUTCOME = "chl"
-# NOTE: SST is deliberately excluded here. Diagnosis on this dataset showed
-# valid SST only for 2 of 5 cells (cb_05, la_05) across all six years - the
-# nearest-pixel SST retrieval falls on a masked/land pixel for the other
-# three cells in this reprocessed product, not missing at random. Including
-# SST would silently shrink this robustness check to 2 cells, defeating its
-# purpose. Season (day-of-year) and wind are used instead, both complete
-# across all five cells.
+# SST is left out so this step stays comparable with Step D. Before the fix in
+# read_sst (pipeline/features.py) the nearest-pixel retrieval was valid for only
+# 2 of 5 cells (cb_05, la_05); the other three fell on a masked/land pixel.
+# Season (day-of-year) and wind are used instead.
 CONFOUNDERS = ["doy_sin", "doy_cos", "wind_speed"]
 
 

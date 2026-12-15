@@ -1,22 +1,21 @@
 """
 Layer 3 - Predictive model (chlorophyll regression + derived risk).
 
-What it does, and why each choice:
-  * TARGET: chlorophyll (mg/m^3) - the only quantity we actually observe.
-  * PREDICTORS: only environmental DRIVERS (Po, SST, wind, season, distance
-    from the Po). NOT past chlorophyll: the model learns the dynamics, not the
-    trivial "tomorrow ~ today" persistence.
-  * HONEST BASELINE: compare against persistence (yesterday's chl). A serious
-    model should beat it.
-  * TEMPORAL VALIDATION: train on the past, calibrate in the middle, test on the
-    future. Never a random split (that would peek into the future).
-  * UNCERTAINTY: split-conformal -> every prediction has an interval whose ~90%
-    coverage is VALIDATED on the test set.
-  * RISK %: probability that chlorophyll exceeds the CELL's high threshold (local
-    90th percentile). Uses the same conformal residuals: no absolute threshold
-    that would make the model just learn geography.
-  * SST NaNs: SST (coarse pixel near the shore) has many gaps -> filled by
-    interpolating in time within each cell (smooth field, legitimate interpolation).
+Design choices:
+  * Target: chlorophyll (mg/m^3), the only quantity observed directly.
+  * Predictors: environmental drivers only (Po, SST, wind, season, distance
+    from the Po). Past chlorophyll is left out, so the model learns the
+    dynamics and not the "tomorrow ~ today" persistence.
+  * Baseline: persistence (yesterday's chl). The model is compared against it.
+  * Validation: train on the past, calibrate on the middle year, test on the
+    last year. No random split, which would leak the future.
+  * Uncertainty: split-conformal. Each prediction gets an interval whose ~90%
+    coverage is checked on the test set.
+  * Risk: probability that chlorophyll exceeds the cell's own high threshold
+    (local 90th percentile), from the same conformal residuals. One absolute
+    threshold for all cells would make the model learn geography.
+  * SST gaps: SST (coarse pixel near the shore) has many gaps, filled by
+    interpolating in time within each cell.
 
 Run (with the docker containers up):  python pipeline/train_model.py
 """
@@ -31,7 +30,7 @@ FEATURES_CSV = "data/processed/features.csv"
 MODEL_VERSION = "lgbm-conformal-0.1"
 CONF_LEVEL = 0.90
 
-# Exogenous drivers only: past chlorophyll is NOT included (no persistence).
+# Exogenous drivers only: past chlorophyll is not included (no persistence).
 DRIVER_FEATURES = ["sst", "wind_speed", "po_discharge", "po_discharge_lag7",
                    "month", "doy_sin", "doy_cos", "dist_po_km"]
 
@@ -40,7 +39,7 @@ def load():
     df = pd.read_csv(FEATURES_CSV, parse_dates=["ts"])
     df["year"] = df["ts"].dt.year
     df = df.sort_values(["cell_code", "ts"]).reset_index(drop=True)
-    # Fill SST gaps by interpolating in time WITHIN each (cell, year)
+    # Fill SST gaps by interpolating in time within each (cell, year)
     df["sst"] = df.groupby(["cell_code", "year"])["sst"].transform(
         lambda s: s.interpolate(limit_direction="both"))
     # Persistence baseline: previous day's chlorophyll, within each (cell, year)
@@ -85,7 +84,7 @@ def main():
     calib_resid = calib["chl"].values - model.predict(calib[DRIVER_FEATURES])
     q = np.quantile(np.abs(calib_resid), CONF_LEVEL)   # 90% interval half-width
 
-    # --- Honest evaluation on the test set (unseen future) ---
+    # --- Evaluation on the test set (unseen year) ---
     test_pred = model.predict(test[DRIVER_FEATURES])
     mae_model = np.mean(np.abs(test["chl"].values - test_pred))
     persist = test.dropna(subset=["chl_lag1"])
@@ -95,7 +94,7 @@ def main():
     print("\n=== Test-set evaluation ===")
     print(f"  MAE model (from drivers):    {mae_model:.3f} mg/m^3")
     print(f"  MAE persistence (chl y'day): {mae_persist:.3f} mg/m^3")
-    verdict = "beats" if mae_model < mae_persist else "does NOT beat"
+    verdict = "beats" if mae_model < mae_persist else "does not beat"
     print(f"  -> the model {verdict} persistence")
     print(f"  90% interval coverage:       {coverage:.1%} (expected ~90%)")
     print(f"  Interval half-width q:       +/-{q:.2f} mg/m^3")

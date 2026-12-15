@@ -1,20 +1,22 @@
 """
 Layer 7 (causal) - Step C: formal reasoning with DoWhy.
 
-Same problem as Step A (effect of Po on chlorophyll), but through DoWhy's
-rigorous four-step causal workflow:
+Same problem as Step A (effect of Po on chlorophyll), run through DoWhy's
+four-step workflow:
 
-  1. MODEL      - declare the DAG: who causes what (Po -> chlorophyll, with
-                  season/SST/wind as confounders, stratification as a mediator
-                  that must NOT be adjusted for the total effect).
-  2. IDENTIFY   - DoWhy derives which variables to adjust for (backdoor).
-  3. ESTIMATE   - estimate the effect with the identified strategy.
-  4. REFUTE     - stress-test the estimate:
-                  * placebo: replace Po with noise -> the effect must VANISH
-                  * random common cause: add a fake confounder -> estimate must HOLD
-                  * random subset: drop data at random -> estimate STABLE
+  1. Model      - declare the DAG (Po -> chlorophyll, with season/SST/wind as
+                  confounders and stratification as a mediator that is not
+                  adjusted for, since the target is the total effect).
+  2. Identify   - DoWhy derives which variables to adjust for (backdoor).
+  3. Estimate   - estimate the effect with the identified strategy.
+  4. Refute     - stress-test the estimate:
+                  * placebo: replace Po with noise; the effect should go to zero
+                  * random common cause: add a fake confounder; the estimate
+                    should not move
+                  * random subset: drop data at random; the estimate should
+                    stay stable
                   * sensitivity to unobserved confounding: how strong would a
-                    confounder we did NOT measure need to be to explain the
+                    confounder we did not measure need to be to explain the
                     effect away? (Cinelli & Hazlett partial-R^2 bound)
 
 Reading: if placebo ~0 and the other refuters leave the estimate almost
@@ -42,8 +44,8 @@ def build_dataframe():
 
 
 def build_dag():
-    """DAG in DOT syntax. Stratification is a declared mediator but NOT included
-    among the confounders: for the TOTAL effect of Po it must not be adjusted."""
+    """DAG in DOT syntax. Stratification is a declared mediator but is not included
+    among the confounders: for the total effect of Po it must not be adjusted."""
     edges = []
     # Confounders cause both the treatment and the outcome (backdoor paths)
     for c in CONFOUNDERS:
@@ -132,7 +134,7 @@ def main():
     bench = sensitivity.benchmarking_results
     print("\n[Sensitivity to unobserved confounding] Cinelli & Hazlett partial-R^2 bound:")
     print(f"  Robustness value: {rv:.3f}  ->  a confounder explaining more than {100*rv:.1f}% of the")
-    print("  residual variance of BOTH Po discharge and chlorophyll would be needed to fully")
+    print("  residual variance of both Po discharge and chlorophyll would be needed to fully")
     print("  explain the effect away (bring it to zero).")
     print(f"  At the 5% significance level, that threshold drops to {100*rv_alpha:.1f}%.")
     print("\n  Benchmarked against SST (the strongest confounder actually in the model): a hidden")
@@ -144,8 +146,8 @@ def main():
     print("  SST) should not be enough to flip the sign or erase significance. If it were, the")
     print("  estimate would be fragile to unobserved confounding rather than merely untested for it.")
 
-    print("\n=== Honest note ===")
-    print("Estimate from observational data: valid UNDER the DAG assumptions (no")
+    print("\n=== Caveats ===")
+    print("Estimate from observational data: valid under the DAG assumptions (no")
     print("unobserved confounding, correct form). Refuters test robustness, they")
     print("do not prove causality. The sensitivity analysis above bounds, but does")
     print("not eliminate, the unobserved-confounding limit; temporal autocorrelation")
