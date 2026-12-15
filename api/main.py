@@ -3,8 +3,10 @@ SIT API: serves bloom-risk predictions as GeoJSON, always with a point estimate
 plus an uncertainty interval (never a bare number).
 """
 
+import json
 import os
 from datetime import date
+from typing import Annotated
 
 from fastapi import FastAPI, Query
 from fastapi.staticfiles import StaticFiles
@@ -26,7 +28,9 @@ def health():
 
 
 @app.get("/api/risk")
-def get_risk(ts: date | None = Query(None, description="Prediction date (default: most recent available)")):  # noqa: B008
+def get_risk(
+    ts: Annotated[date | None, Query(description="Prediction date (default: most recent available)")] = None,
+):
     """
     Return a GeoJSON FeatureCollection with the bloom risk per coastal cell.
     Every feature ALWAYS carries three linked values: risk_estimate (point
@@ -62,7 +66,7 @@ def get_risk(ts: date | None = Query(None, description="Prediction date (default
     features = [
         {
             "type": "Feature",
-            "geometry": __import__("json").loads(row["geometry"]),
+            "geometry": json.loads(row["geometry"]),
             "properties": {
                 "cell_code": row["cell_code"],
                 "label": row["label"],
@@ -97,7 +101,7 @@ def get_stations():
     features = [
         {
             "type": "Feature",
-            "geometry": __import__("json").loads(row["geometry"]),
+            "geometry": json.loads(row["geometry"]),
             "properties": {
                 "code": row["code"],
                 "name": row["name"],
@@ -134,7 +138,7 @@ def get_chlorophyll():
     features = [
         {
             "type": "Feature",
-            "geometry": __import__("json").loads(row["geometry"]),
+            "geometry": json.loads(row["geometry"]),
             "properties": {
                 "cell_code": row["cell_code"],
                 "label": row["label"],
