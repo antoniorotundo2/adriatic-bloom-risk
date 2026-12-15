@@ -6,14 +6,14 @@ authors:
   - family-names: Rotundo
     given-names: Antonio
     orcid: "https://orcid.org/0009-0002-8777-2080"
-version: 1.1.0
-date-released: "2026-07-23"
+version: 1.2.0
+date-released: "2026-12-16"
 repository-code: "https://github.com/antoniorotundo2/adriatic-bloom-risk"
 license: MIT
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.21208324"
-    description: "Archived snapshot of v1.0.0 on Zenodo. A new DOI for v1.1.0 (SST coverage fix, cluster-robust SE and sensitivity analysis for the causal layer, report figures) will be minted on release and should replace this entry."
+    value: "10.5281/zenodo.21208323"
+    description: "Concept DOI of the software on Zenodo; it resolves to the latest archived release."
 keywords:
   - harmful algal blooms
   - chlorophyll-a
@@ -31,5 +31,5 @@ references:
       - family-names: Rotundo
         given-names: Antonio
         orcid: "https://orcid.org/0009-0002-8777-2080"
-    doi: "10.5281/zenodo.21204039"
+    doi: "10.5281/zenodo.21204038"
     notes: "Companion technical report / preprint describing the method, results and limitations."

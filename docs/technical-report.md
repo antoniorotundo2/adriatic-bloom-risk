@@ -154,7 +154,7 @@ Source code: https://github.com/antoniorotundo2/adriatic-bloom-risk (MIT license
 
 ## How to cite
 
-Rotundo, A. (2026). Adriatic Bloom Risk: an operational geospatial system for phytoplankton bloom-risk estimation with quantified uncertainty and a causal analysis of Po river influence on the Romagna coast. Zenodo. https://doi.org/10.5281/zenodo.21204039
+Rotundo, A. (2026). Adriatic Bloom Risk: an operational geospatial system for phytoplankton bloom-risk estimation with quantified uncertainty and a causal analysis of Po river influence on the Romagna coast. Zenodo. https://doi.org/10.5281/zenodo.21204038
 
 ```bibtex
 @techreport{rotundo2026adriatic,
@@ -164,8 +164,8 @@ Rotundo, A. (2026). Adriatic Bloom Risk: an operational geospatial system for ph
             uncertainty and a causal analysis of Po river influence
             on the Romagna coast},
   year   = {2026},
-  doi    = {10.5281/zenodo.21204039},
-  url    = {https://doi.org/10.5281/zenodo.21204039},
+  doi    = {10.5281/zenodo.21204038},
+  url    = {https://doi.org/10.5281/zenodo.21204038},
   note   = {Zenodo}
 }
 ```

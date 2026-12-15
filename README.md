@@ -1,6 +1,6 @@
 <h1 align="center"><img src="docs/logo.svg" alt="Adriatic Bloom Risk"></h1>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21204039.svg)](https://doi.org/10.5281/zenodo.21204039)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21204038.svg)](https://doi.org/10.5281/zenodo.21204038)
 [![CI](https://github.com/antoniorotundo2/adriatic-bloom-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/antoniorotundo2/adriatic-bloom-risk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
