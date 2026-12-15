@@ -128,11 +128,11 @@ distinguishable from zero in the two cells closest to the delta:
 
 | Cell | Distance to Po | Effect | 90% CI |
 |---|---|---|---|
-| Casalborsetti | 49 km | +1.75 | (+0.73, +2.77) |
-| Lido Adriano | 60 km | +1.13 | (+0.25, +2.01) |
-| Cesenatico | 84 km | +0.04 | (−0.28, +0.36) |
-| Rimini | 97 km | −0.02 | (−0.16, +0.13) |
-| Cattolica | 111 km | −0.07 | (−0.20, +0.07) |
+| Casalborsetti | 49 km | +1.74 | (+0.69, +2.79) |
+| Lido Adriano | 60 km | +1.14 | (+0.24, +2.03) |
+| Cesenatico | 84 km | +0.04 | (−0.27, +0.36) |
+| Rimini | 97 km | −0.01 | (−0.14, +0.11) |
+| Cattolica | 111 km | −0.07 | (−0.19, +0.05) |
 
 The Po effect appears concentrated near the delta, where it is statistically
 distinguishable from zero, and fades to statistically indistinguishable from
@@ -145,8 +145,8 @@ confidence intervals support the qualitative claim (near vs. far).
 
 **Temporal pattern (exploratory, no interpretable trend).** Year-by-year
 estimates do not show a usable trend: confidence intervals are wide,
-especially at the ends of the series (2018: +90% CI −5.37 to +0.81; 2023:
-−0.72 to +2.44), and only 2022 is clearly distinguishable from zero. With 6
+especially at the ends of the series (2018: +90% CI −5.46 to +0.87; 2023:
+−0.69 to +2.42), and only 2022 is clearly distinguishable from zero. With 6
 yearly points this is expected: a causal forest needs far more distinct units
 than a linear trend line to say anything reliable about change over time. No
 claim is made here about a link to the documented Adriatic oligotrophication
