@@ -2,27 +2,27 @@
 # layer (run locally or in CI; not installed inside the lightweight API
 # container, which only needs api/requirements-api.txt).
 
-pandas==2.2.2
-numpy>=1.26.0
-lightgbm==4.5.0
-scikit-learn==1.5.1
-sqlalchemy==2.0.35
-psycopg2-binary==2.9.9
+pandas==3.1.2
+numpy>=2.4
+lightgbm==4.7.0
+scikit-learn==1.9.1
+sqlalchemy==2.1.10
+psycopg2-binary==2.9.13
 
 # Satellite and reanalysis ingestion (Step 1 / Step 2b)
-copernicusmarine==2.4.1
-xarray>=2024.10.0
-dask>=2024.10.0    # xr.open_mfdataset backend, used by pipeline/features.py
-netCDF4>=1.7.1
-cdsapi>=0.7.4
+copernicusmarine==2.5.2
+xarray>=2026.12.0
+dask>=2026.11.0    # xr.open_mfdataset backend, used by pipeline/features.py
+netCDF4>=1.7.5
+cdsapi>=0.7.7
 
 # API framework (used by tests importing api/main.py outside the container)
-fastapi>=0.115.0
-httpx2>=2.0       # required by starlette.testclient (tests/test_api.py)
+fastapi>=0.168.1
+httpx2>=2.18       # required by starlette.testclient (tests/test_api.py)
 
 # Causal layer (causal/)
-statsmodels>=0.14
-dowhy>=0.12
-econml>=0.16       # Step C: heterogeneity / non-stationarity (CausalForestDML)
-matplotlib>=3.9    # causal/plots.py: report figures
-openpyxl>=3.1      # causal/plots.py: reads the ARPAE in-situ xlsx
+statsmodels>=0.15
+dowhy>=0.14
+econml>=0.17.1     # Step C: heterogeneity / non-stationarity (CausalForestDML)
+matplotlib>=3.11   # causal/plots.py: report figures
+openpyxl>=3.1.5    # causal/plots.py: reads the ARPAE in-situ xlsx
