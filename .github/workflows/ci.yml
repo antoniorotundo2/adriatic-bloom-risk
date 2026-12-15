@@ -9,17 +9,20 @@ on:
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
     steps:
       - uses: actions/checkout@v7
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: |
-          pip install ruff==0.16.0 pytest fastapi sqlalchemy psycopg2-binary httpx2 numpy pandas xarray dask netCDF4
+          pip install ruff==0.17.7 pytest fastapi sqlalchemy psycopg2-binary httpx2 numpy pandas xarray dask netCDF4
 
       - name: Lint (ruff)
         run: ruff check api/ pipeline/ tests/ causal/

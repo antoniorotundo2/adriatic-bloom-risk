@@ -31,7 +31,7 @@ flowchart TD
 
 ### Software
 - Docker and Docker Compose
-- Python >= 3.11
+- Python >= 3.12 (the full pipeline and causal layer are tested on 3.12; the API image runs 3.14)
 - A free Copernicus Marine account (chlorophyll, SST)
 - A free ECMWF account (ERA5 wind on the CDS, GloFAS Po discharge on the EWDS)
 
@@ -67,6 +67,18 @@ make run
 
 - Map: http://localhost:8000
 - API: http://localhost:8000/api/risk
+
+The official PostGIS image is amd64-only, so on Apple Silicon the database runs
+under emulation (`platform: linux/amd64` in `docker-compose.yml`).
+
+If the database volume was created with an older PostGIS image, run this once
+after pulling a newer one (or start from scratch with `make stop-clear`):
+
+```bash
+docker compose exec db psql -U sit_user -d sit_microalghe \
+  -c "ALTER DATABASE sit_microalghe REFRESH COLLATION VERSION;" \
+  -c "SELECT postgis_extensions_upgrade();"
+```
 
 The system starts with **demo data** (5 cells along the coast, from the Po mouth
 to Cattolica) - see `db/init.sql`. No real data is needed to see it working.
