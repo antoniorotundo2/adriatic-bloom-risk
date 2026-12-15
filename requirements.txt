@@ -4,14 +4,10 @@
 
 pandas==2.2.2
 numpy>=1.26.0
-geopandas==0.14.4
-shapely==2.0.4
 lightgbm==4.5.0
-mapie==0.9.1
 scikit-learn==1.5.1
 sqlalchemy==2.0.35
 psycopg2-binary==2.9.9
-pyarrow==17.0.0
 
 # Satellite and reanalysis ingestion (Step 1 / Step 2b)
 copernicusmarine==2.4.1

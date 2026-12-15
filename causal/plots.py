@@ -195,7 +195,7 @@ def fig_architecture():
     # (x, y, label, width, height)
     boxes = {
         "A": (5.5, 10.1, "Public data sources\nCopernicus Marine · ERA5 · GloFAS", 4.6, 0.9),
-        "B": (5.5, 8.5, "Feature pipeline\nxarray, geopandas", 3.2, 0.9),
+        "B": (5.5, 8.5, "Feature pipeline\nxarray, pandas", 3.2, 0.9),
         "C": (3.7, 6.6, "Predictive model\nLightGBM + conformal prediction\n(point estimate + CI, always together)", 5.8, 1.15),
         "D": (3.7, 4.7, "PostGIS\ncoastal cells, stations, predictions\nwith native uncertainty", 5.8, 1.0),
         "E": (3.7, 2.9, "FastAPI\n/api/risk · /api/stations · /api/chlorophyll → GeoJSON", 5.8, 0.9),

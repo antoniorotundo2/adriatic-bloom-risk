@@ -19,7 +19,7 @@ effect of the Po river discharge on chlorophyll.
 
 ```mermaid
 flowchart TD
-    A["Public data sources<br/>Copernicus Marine · ERA5 · GloFAS"] --> B["Feature pipeline<br/>xarray, geopandas"]
+    A["Public data sources<br/>Copernicus Marine · ERA5 · GloFAS"] --> B["Feature pipeline<br/>xarray, pandas"]
     B --> C["Predictive model<br/>LightGBM + conformal prediction<br/>(point estimate + confidence interval, always together)"]
     C --> D["PostGIS<br/>coastal cells, stations, predictions with native uncertainty"]
     D --> E["FastAPI<br/>/api/risk · /api/stations · /api/chlorophyll → GeoJSON"]
