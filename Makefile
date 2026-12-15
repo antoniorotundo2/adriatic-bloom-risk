@@ -1,4 +1,4 @@
-.PHONY: install run stop stop-clear ingest features train causal test
+.PHONY: install run stop stop-clear ingest ingest-2025 features train causal test
 
 # Create the virtualenv and install the pipeline dependencies
 install:
@@ -24,6 +24,14 @@ ingest:
 	.venv/bin/python pipeline/ingest_sst.py
 	.venv/bin/python pipeline/ingest_wind.py
 	.venv/bin/python pipeline/ingest_po_discharge.py
+
+# Download 2025 (Jan-Sep) into a separate folder, to match the in-situ series.
+# Kept out of data/raw/ so the main 2018-2023 feature table is unchanged.
+ingest-2025:
+	.venv/bin/python pipeline/ingest_satellite.py --years 2025 --months 1-9 --out data/raw/validation_2025
+	.venv/bin/python pipeline/ingest_sst.py --years 2025 --months 1-9 --out data/raw/validation_2025
+	.venv/bin/python pipeline/ingest_wind.py --years 2025 --months 1-9 --out data/raw/validation_2025
+	.venv/bin/python pipeline/ingest_po_discharge.py --years 2025 --months 1-9 --out data/raw/validation_2025
 
 # Build the feature table from the downloaded data
 features:

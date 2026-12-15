@@ -15,19 +15,22 @@ Prerequisites (once):
 import os
 
 import cdsapi
+from ingest_args import parse_args
 
 CDS_URL = "https://cds.climate.copernicus.eu/api"
 DATASET = "reanalysis-era5-single-levels"
 AREA = [44.60, 12.20, 43.90, 12.90]           # N, W, S, E
-MONTHS = ["04", "05", "06", "07", "08", "09"]
+MONTHS = [4, 5, 6, 7, 8, 9]
 YEARS = [2018, 2019, 2020, 2021, 2022, 2023]
 OUTPUT_DIR = "data/raw"
 
 
 def main():
+    args = parse_args(YEARS, MONTHS, OUTPUT_DIR)
+    os.makedirs(args.out, exist_ok=True)
     client = cdsapi.Client(url=CDS_URL)        # key read from ~/.cdsapirc
-    for year in YEARS:
-        out = os.path.join(OUTPUT_DIR, f"era5_wind_{year}.nc")
+    for year in args.years:
+        out = os.path.join(args.out, f"era5_wind_{year}.nc")
         if os.path.exists(out):
             print(f"[{year}] already present, skipping.")
             continue
@@ -35,7 +38,7 @@ def main():
         request = {
             "product_type": ["reanalysis"],
             "variable": ["10m_u_component_of_wind", "10m_v_component_of_wind"],
-            "year": [str(year)], "month": MONTHS,
+            "year": [str(year)], "month": [f"{m:02d}" for m in args.months],
             "day": [f"{d:02d}" for d in range(1, 32)],
             "time": [f"{h:02d}:00" for h in range(24)],
             "data_format": "netcdf", "download_format": "unarchived", "area": AREA,

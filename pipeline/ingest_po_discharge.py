@@ -13,19 +13,22 @@ accepted on the EWDS site.
 import os
 
 import cdsapi
+from ingest_args import parse_args
 
 EWDS_URL = "https://ewds.climate.copernicus.eu/api"
 DATASET = "cems-glofas-historical"
 AREA = [45.05, 11.40, 44.70, 12.70]           # N, W, S, E (lower Po)
-MONTHS = ["04", "05", "06", "07", "08", "09"]
+MONTHS = [4, 5, 6, 7, 8, 9]
 YEARS = [2018, 2019, 2020, 2021, 2022, 2023]
 OUTPUT_DIR = "data/raw"
 
 
 def main():
+    args = parse_args(YEARS, MONTHS, OUTPUT_DIR)
+    os.makedirs(args.out, exist_ok=True)
     client = cdsapi.Client(url=EWDS_URL)       # key read from ~/.cdsapirc
-    for year in YEARS:
-        out = os.path.join(OUTPUT_DIR, f"po_discharge_{year}.nc")
+    for year in args.years:
+        out = os.path.join(args.out, f"po_discharge_{year}.nc")
         if os.path.exists(out):
             print(f"[{year}] already present, skipping.")
             continue
@@ -34,7 +37,7 @@ def main():
             "system_version": ["version_4_0"], "hydrological_model": ["lisflood"],
             "product_type": ["consolidated"],
             "variable": ["river_discharge_in_the_last_24_hours"],
-            "hyear": [str(year)], "hmonth": MONTHS,
+            "hyear": [str(year)], "hmonth": [f"{m:02d}" for m in args.months],
             "hday": [f"{d:02d}" for d in range(1, 32)],
             "data_format": "netcdf", "download_format": "unarchived", "area": AREA,
         }
