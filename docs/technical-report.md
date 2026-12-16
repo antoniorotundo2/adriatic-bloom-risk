@@ -4,7 +4,7 @@
 
 **Status:** Independent technical report / working paper (not peer-reviewed).
 
-**Changes from version 1.2.0.** Three results of that version are withdrawn or restated: the spatial pattern obtained with the causal forest is withdrawn; the range around the exceedance probability is no longer presented as an uncertainty interval; the uncertainty of the Po discharge slope was understated, and the slope is no longer read as a causal effect. The observed discharge range is also corrected.
+**Changes from version 1.1.0.** This version adds a comparison with ARPAE-Daphne in-situ samples (January-September 2025). Three results of version 1.1.0 are withdrawn or restated: the spatial pattern obtained with the causal forest is withdrawn; the range around the exceedance probability is no longer presented as an uncertainty interval; the uncertainty of the Po discharge slope was understated, and the slope is no longer read as a causal effect. The observed discharge range and two author names in reference 1 are also corrected.
 
 ---
 
