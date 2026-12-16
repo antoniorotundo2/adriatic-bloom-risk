@@ -6,7 +6,7 @@ authors:
   - family-names: Rotundo
     given-names: Antonio
     orcid: "https://orcid.org/0009-0002-8777-2080"
-version: 1.2.0
+version: 1.3.0
 date-released: "2026-12-16"
 repository-code: "https://github.com/antoniorotundo2/adriatic-bloom-risk"
 license: MIT
