@@ -31,7 +31,7 @@ flowchart TD
 
 ### Software
 - Docker and Docker Compose
-- Python >= 3.12 (the full pipeline and causal layer are tested on 3.12; the API image runs 3.14)
+- Python 3.12 for the pipeline and causal layer (`dowhy` does not yet support 3.14); the API image runs 3.14
 - A free Copernicus Marine account (chlorophyll, SST)
 - A free ECMWF account (ERA5 wind on the CDS, GloFAS Po discharge on the EWDS)
 
@@ -68,14 +68,18 @@ make run
 - Map: http://localhost:8000
 - API: http://localhost:8000/api/risk
 
-The official PostGIS image is amd64-only, so on Apple Silicon the database runs
-under emulation (`platform: linux/amd64` in `docker-compose.yml`).
+The database uses `imresamu/postgis:16-3.6`, a multi-arch (amd64 and arm64)
+build maintained by Imre Samu, a contributor to the official docker-postgis
+project. The official `postgis/postgis` image is amd64-only; this one runs
+natively on Apple Silicon.
 
-If the database volume was created with an older PostGIS image, run this once
-after pulling a newer one (or start from scratch with `make stop-clear`):
+If the database volume was created with an earlier image (PostGIS 3.6 or older),
+run this once after switching, or start from scratch with `make stop-clear`. A
+volume created with PostGIS 3.7 cannot be downgraded and has to be recreated.
 
 ```bash
 docker compose exec db psql -U sit_user -d sit_microalghe \
+  -c "REINDEX DATABASE sit_microalghe;" \
   -c "ALTER DATABASE sit_microalghe REFRESH COLLATION VERSION;" \
   -c "SELECT postgis_extensions_upgrade();"
 ```
