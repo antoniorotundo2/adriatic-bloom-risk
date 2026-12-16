@@ -1,6 +1,6 @@
 -- Initial SIT schema: monitoring stations, coastal cells and predictions.
--- risk_lower and risk_upper come from conformal prediction and are written
--- together with the point estimate (see pipeline/train_model.py).
+-- chl_lower and chl_upper come from conformal prediction. risk_lower and
+-- risk_upper are a heuristic band (see risk_band in pipeline/train_model.py).
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 
@@ -21,14 +21,14 @@ CREATE TABLE IF NOT EXISTS coastal_cells (
     geom        GEOMETRY(Polygon, 4326) NOT NULL
 );
 
--- Predictions: one row per cell and date, with point estimate and interval.
+-- Predictions: one row per cell and date.
 CREATE TABLE IF NOT EXISTS predictions (
     id              SERIAL PRIMARY KEY,
     cell_id         INTEGER NOT NULL REFERENCES coastal_cells(id),
     ts              DATE NOT NULL,
     risk_estimate   NUMERIC NOT NULL,      -- model point estimate [0,1]
-    risk_lower      NUMERIC NOT NULL,      -- interval lower bound (conformal)
-    risk_upper      NUMERIC NOT NULL,      -- interval upper bound (conformal)
+    risk_lower      NUMERIC NOT NULL,      -- heuristic band, lower
+    risk_upper      NUMERIC NOT NULL,      -- heuristic band, upper
     confidence_level NUMERIC DEFAULT 0.90, -- target coverage level (e.g. 90%)
     model_version   TEXT,                  -- tracks which model produced the row
     chl_pred        NUMERIC,               -- predicted chlorophyll (mg/m^3)

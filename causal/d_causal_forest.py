@@ -17,6 +17,10 @@ fits a flexible model of how the treatment effect varies with chosen
 Confounders (W): season (cyclic) and wind, the same choice as Step B. SST is
 left out so the two steps stay directly comparable (see causal/README.md).
 
+The results are not reliable and are not reported: all cells share one
+discharge series, so random cross-fitting learns the discharge of a date from
+the other cells. See causal/checks.py, item 5.
+
 Caveat: the dataset has only 5 distinct spatial units and 6 years. A causal
 forest is designed for many more units; with so few, the heterogeneity
 estimates describe this sample and are exploratory, not a general pattern.
@@ -125,19 +129,9 @@ def main():
         print(f"  {int(row.year_num)}   effect={row.effect:+.3f}  "
               f"(90% CI: {row.lo:+.3f}, {row.hi:+.3f}) mg/m^3 per +1000 m^3/s")
 
-    print("\n=== Interpretation guide ===")
-    print("- If effects near the Po (small dist_po_km) are consistently higher than")
-    print("  far cells, and the confidence intervals do not overlap much, that is a")
-    print("  spatial-heterogeneity signal worth reporting - though still descriptive")
-    print("  of these 5 cells, not a validated general law.")
-    print("- If the yearly effect trends downward over 2018-2023, that would be")
-    print("  directionally consistent with the documented oligotrophication of the")
-    print("  northern Adriatic - an interesting hypothesis to state explicitly, not")
-    print("  a confirmed finding: 6 points are too few to establish a trend.")
-    print("- Wide, overlapping confidence intervals across cells or years mean the")
-    print("  forest cannot distinguish them from a single constant effect - the")
-    print("  conclusion in that case is 'no detectable heterogeneity with this data',")
-    print("  which is itself a valid, reportable result.")
+    print("\nThese effects are not reliable: all cells share one discharge series, so")
+    print("random cross-fitting learns the discharge of a date from the other cells.")
+    print("Run python causal/checks.py (item 5) for the comparison with one year held out.")
 
 
 if __name__ == "__main__":

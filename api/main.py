@@ -1,6 +1,6 @@
 """
-SIT API: serves bloom-risk predictions as GeoJSON, each with a point estimate
-and an uncertainty interval.
+SIT API: serves bloom-risk predictions as GeoJSON. The 90% interval is for
+predicted chlorophyll; the risk has no interval with a stated coverage.
 """
 
 import json
@@ -14,7 +14,7 @@ from sqlalchemy import create_engine, text
 
 app = FastAPI(
     title="Adriatic Bloom Risk - Romagna coast",
-    description="Phytoplankton bloom-risk mapping with quantified uncertainty.",
+    description="Phytoplankton bloom-risk mapping for the Romagna coast.",
     version="0.1.0",
 )
 
@@ -33,8 +33,9 @@ def get_risk(
 ):
     """
     Return a GeoJSON FeatureCollection with the bloom risk per coastal cell.
-    Each feature has risk_estimate (point estimate), risk_lower and
-    risk_upper (interval at the stated confidence level).
+    chl_lower and chl_upper bound the chlorophyll interval at
+    confidence_level. risk_lower and risk_upper are a heuristic band around
+    risk_estimate, with no stated coverage.
     """
     target_date_clause = "AND p.ts = :ts" if ts else """
         AND p.ts = (SELECT MAX(ts) FROM predictions)
@@ -73,7 +74,6 @@ def get_risk(
                 "risk_estimate": float(row["risk_estimate"]),
                 "risk_lower": float(row["risk_lower"]),
                 "risk_upper": float(row["risk_upper"]),
-                "uncertainty_width": float(row["risk_upper"]) - float(row["risk_lower"]),
                 "confidence_level": float(row["confidence_level"]),
                 "model_version": row["model_version"],
                 "chl_pred": float(row["chl_pred"]) if row["chl_pred"] is not None else None,

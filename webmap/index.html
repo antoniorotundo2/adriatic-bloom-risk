@@ -32,6 +32,7 @@
   header #data-date::before { content: "· data shown: "; }
   .body { flex: 1; display: flex; min-height: 0; }
   #map { flex: 1; }
+  .leaflet-tile { filter: grayscale(0.85) brightness(1.04); }
   aside {
     width: 288px; background: #fff; border-left: 1px solid var(--color-line);
     padding: 18px 20px; overflow-y: auto; font-size: 13px;
@@ -42,11 +43,6 @@
   .legend-scale { display: flex; height: 10px; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
   .legend-scale span { flex: 1; }
   .legend-labels { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--color-muted); margin-bottom: 16px; }
-  .uncertainty-sample {
-    width: 100%; height: 24px; border-radius: 3px; margin-bottom: 8px;
-    background: repeating-linear-gradient(45deg, var(--color-sea), var(--color-sea) 4px, transparent 4px, transparent 8px);
-    opacity: 0.55;
-  }
   #info-panel { border-top: 1px solid var(--color-line); padding-top: 16px; margin-top: 8px; }
   #info-panel .placeholder { color: var(--color-muted); font-style: italic; }
   .info-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12.5px; padding: 3px 0; }
@@ -62,7 +58,7 @@
 <div class="app">
   <header>
     <h1>Adriatic Bloom Risk: Romagna coast</h1>
-    <span class="subtitle">bloom risk · chlorophyll · uncertainty</span>
+    <span class="subtitle">bloom risk · chlorophyll · historical data</span>
     <span class="subtitle" id="data-coverage"></span>
     <span class="subtitle" id="data-date"></span>
   </header>
@@ -75,7 +71,7 @@
         <span style="background:#C9A227"></span><span style="background:#E8745A"></span>
       </div>
       <div class="legend-labels"><span>low</span><span>high</span></div>
-      <p>Colour = risk, i.e. the probability that chlorophyll exceeds the cell's high threshold (LightGBM + conformal model). Hatching = uncertainty.</p>
+      <p>Colour = risk, i.e. the probability that chlorophyll exceeds the cell's high threshold (LightGBM model, calibrated on 2022). The risk has no uncertainty interval. Select a cell to see the 90% prediction interval for chlorophyll.</p>
       <p style="font-style: italic;">Note: the five square cells are a simplified demonstration grid, not the official monitoring transects.</p>
 
       <h2>Chlorophyll-a <span class="badge badge-real">real</span></h2>
@@ -85,10 +81,6 @@
       </div>
       <div class="legend-labels"><span>0.3</span><span>&gt;5 mg/m³</span></div>
       <p>Real Copernicus Marine data. Toggle the layer from the switch at the top-right of the map.</p>
-
-      <h2>Uncertainty</h2>
-      <div class="uncertainty-sample"></div>
-      <p>Hatching = width of the 90% confidence interval: more pronounced = less reliable prediction.</p>
 
       <div id="info-panel">
         <p class="placeholder">Select a cell on the map to see the details.</p>
@@ -100,8 +92,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
   const map = L.map('map', { zoomControl: true }).setView([44.25, 12.45], 9);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap, &copy; CARTO', maxZoom: 18,
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19,
   }).addTo(map);
 
   function riskColor(v) {
@@ -122,7 +114,7 @@
   function showRisk(p) {
     const chl = p.chl_pred != null
       ? `<div class="info-row"><span class="k">Predicted chlorophyll</span><span>${p.chl_pred.toFixed(2)} mg/m³</span></div>
-         <div class="info-row"><span class="k">Interval (90%)</span><span>${p.chl_lower.toFixed(2)}–${p.chl_upper.toFixed(2)}</span></div>
+         <div class="info-row"><span class="k">90% interval</span><span>${p.chl_lower.toFixed(2)}–${p.chl_upper.toFixed(2)}</span></div>
          <div class="info-row"><span class="k">Cell threshold</span><span>${p.threshold != null ? p.threshold.toFixed(2)+' mg/m³' : 'n/a'}</span></div>` : '';
     document.getElementById('info-panel').innerHTML = `
       <div class="info-cell-name">${p.label} <span class="badge badge-demo">risk</span></div>
@@ -139,7 +131,8 @@
       <div class="info-row"><span class="k">Source</span><span>Copernicus Marine</span></div>`;
   }
 
-  const overlays = {};
+  // Layers are added to the control as their requests return, in any order.
+  const control = L.control.layers(null, {}, { collapsed: false }).addTo(map);
 
   // Risk layer (model)
   fetch('/api/risk').then(r => r.json()).then(geo => {
@@ -148,18 +141,13 @@
       document.getElementById('data-coverage').textContent = `${geo.features.length} coastal cells, Romagna coast`;
     }
     const layer = L.geoJSON(geo, {
-      style: f => {
-        const u = f.properties.uncertainty_width;
-        return { color:'#0E2A35', weight:1, fillColor:riskColor(f.properties.risk_estimate),
-                 fillOpacity: Math.max(0.25, 0.85 - u), dashArray: u > 0.25 ? '4 3' : null };
-      },
+      style: f => ({ color:'#0E2A35', weight:1, fillColor:riskColor(f.properties.risk_estimate), fillOpacity:0.75 }),
       onEachFeature: (f, l) => {
         l.on('click', () => showRisk(f.properties));
         l.bindTooltip(`${f.properties.label}: ${(f.properties.risk_estimate*100).toFixed(0)}%`, { sticky:true });
       },
     }).addTo(map);
-    overlays['Bloom risk (model)'] = layer;
-    buildControl();
+    control.addOverlay(layer, 'Bloom risk (model)');
   });
 
   // Chlorophyll layer (observed), empty until ingestion has run
@@ -171,16 +159,8 @@
         l.bindTooltip(`${f.properties.label}: ${f.properties.chl_mean != null ? f.properties.chl_mean.toFixed(2) : 'n/a'} mg/m³`, { sticky:true });
       },
     });
-    if (geo.features.length) overlays['Chlorophyll-a: Copernicus (real)'] = layer;
-    buildControl();
+    if (geo.features.length) control.addOverlay(layer, 'Chlorophyll-a: Copernicus (real)');
   });
-
-  let controlAdded = false;
-  function buildControl() {
-    if (controlAdded || Object.keys(overlays).length === 0) return;
-    controlAdded = true;
-    L.control.layers(null, overlays, { collapsed: false }).addTo(map);
-  }
 
   fetch('/api/stations').then(r => r.json()).then(geo => {
     L.geoJSON(geo, {

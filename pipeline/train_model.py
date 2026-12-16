@@ -12,7 +12,8 @@ Design choices:
   * Uncertainty: split-conformal. Each prediction gets an interval whose ~90%
     coverage is checked on the test set.
   * Risk: probability that chlorophyll exceeds the cell's own high threshold
-    (local 90th percentile), from the same conformal residuals. One absolute
+    (local 90th percentile), from the same calibration residuals. The stored
+    risk_lower/risk_upper are a heuristic with no coverage (see risk_band). One absolute
     threshold for all cells would make the model learn geography.
   * SST gaps: SST (coarse pixel near the shore) has many gaps, filled by
     interpolating in time within each cell.
@@ -114,7 +115,7 @@ def main():
     print(f"  90% interval coverage:       {coverage:.1%} (expected ~90%)")
     print(f"  Interval half-width q:       +/-{q:.2f} mg/m^3")
 
-    print("\n=== Driver importance (gain) ===")
+    print("\n=== Driver importance (split count) ===")
     imp = pd.Series(model.feature_importances_, index=DRIVER_FEATURES).sort_values(ascending=False)
     print(imp.to_string())
 

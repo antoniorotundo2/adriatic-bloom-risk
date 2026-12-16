@@ -1,14 +1,16 @@
-# Adriatic Bloom Risk: an operational geospatial system for phytoplankton bloom-risk estimation with quantified uncertainty and a causal analysis of Po river influence on the Romagna coast
+# Adriatic Bloom Risk: a geospatial system for phytoplankton bloom-risk estimation and an analysis of Po river influence on the Romagna coast
 
 **Author:** Antonio Rotundo
 
 **Status:** Independent technical report / working paper (not peer-reviewed).
 
+**Changes from version 1.2.0.** Three results of that version are withdrawn or restated: the spatial pattern obtained with the causal forest is withdrawn; the range around the exceedance probability is no longer presented as an uncertainty interval; the uncertainty of the Po discharge slope was understated, and the slope is no longer read as a causal effect. The observed discharge range is also corrected.
+
 ---
 
 ## Abstract
 
-Phytoplankton blooms along the Romagna coast (northern Adriatic Sea) are driven primarily by the nutrient load of the Po river, and their monitoring supports water-quality management. This report presents an end-to-end, reproducible geospatial system that estimates bloom risk from freely available satellite and hydro-meteorological data, serves the results through a spatial database and a web map, and quantifies the uncertainty of every prediction. On top of the predictive layer, a causal analysis estimates the effect of Po discharge on coastal chlorophyll-a, adjusted for seasonal and meteo-marine confounders, using a transparent regression, a two-way fixed-effects check, the DoWhy framework with standard refutation tests, and a causal forest for effect heterogeneity. The data cover six seasons (2018–2023) over five demonstrative coastal cells. A gradient-boosting model does not outperform a persistence baseline at daily resolution, although 7-day-lagged Po discharge ranks among its leading drivers. The causal analysis estimates an average effect of about +2.3 to +2.5 mg/m³ of chlorophyll-a per +1000 m³/s of Po discharge across three regression-based approaches. A sensitivity analysis indicates that an unobserved confounder would have to be far stronger than sea-surface temperature to remove it. The causal forest places the effect in the cells nearest the Po delta, with no detectable effect further south and no interpretable trend across years. An in-situ check against ARPAE-Daphne samples (January-September 2025) shows that the satellite series tracks the sampled variability (Spearman 0.76) but overestimates absolute chlorophyll by about a factor of two. The contribution lies in combining established methods at fine geographic scale, in an operational system that reports uncertainty.
+Phytoplankton blooms along the Romagna coast (northern Adriatic Sea) are driven primarily by the nutrient load of the Po river, and their monitoring supports water-quality management. This report presents a reproducible geospatial system that predicts satellite chlorophyll-a from freely available satellite and hydro-meteorological data, derives the probability of exceeding a local bloom threshold, and serves both through a spatial database and a web map. The data cover six seasons (2018–2023) over five demonstrative coastal cells. A gradient-boosting model of the environmental drivers has a lower error than a monthly climatology but a higher one than next-day persistence. Its 90% conformal intervals for chlorophyll cover 84% of the test season; the exceedance probability has no uncertainty interval. Chlorophyll is positively associated with Po discharge seven days earlier in all five cells, by 32 to 43% per +1000 m³/s. The pooled slope is +2.3 mg/m³ per +1000 m³/s after adjusting for season, wind, cell and year, with a 95% interval of +1.3 to +3.4 once errors are clustered by month, and +1.4 with year-by-month effects. Discharge measured after the chlorophyll remains associated with it, so confounding is left and the slope should not be read as a causal effect. An in-situ check against ARPAE-Daphne samples (January-September 2025) shows that the satellite series tracks the sampled variability (Spearman 0.76) but is about twice as high.
 
 **Keywords:** harmful algal blooms; chlorophyll-a; remote sensing; causal inference; conformal prediction; Adriatic Sea; Po river; GIS.
 
@@ -18,9 +20,9 @@ Phytoplankton blooms along the Romagna coast (northern Adriatic Sea) are driven 
 
 Coastal phytoplankton blooms affect water quality, tourism and marine ecosystems. In the northern Adriatic, the dominant driver is the nutrient discharge of the Po river, whose loads exceed those of local rivers by orders of magnitude. Monitoring and, where possible, anticipating high-chlorophyll conditions is therefore of practical interest for regional water and coastal management.
 
-This report describes a working system for the Romagna coast with three objectives: (i) to integrate open satellite and reanalysis data into a spatial information system; (ii) to estimate a per-cell bloom risk with an interval whose coverage is checked on held-out data; and (iii) to move beyond prediction toward a causal question: how much coastal chlorophyll changes when Po discharge changes, once seasonal and meteo-marine confounders are accounted for.
+This report describes a system for the Romagna coast with three objectives: (i) to integrate open satellite and reanalysis data into a spatial information system; (ii) to estimate a per-cell bloom risk and to check the predictions on held-out data; and (iii) to ask how much coastal chlorophyll changes when Po discharge changes, once seasonal and meteo-marine confounders are accounted for.
 
-Remote sensing of chlorophyll, machine-learning prediction of blooms and causal machine learning for harmful algal blooms are established in the literature (Section 2). The contribution here is their integration in a fine-scale operational system; to the author's knowledge, none exists for this coastline.
+Remote sensing of chlorophyll, machine-learning prediction of blooms and causal machine learning for harmful algal blooms are established in the literature (Section 2). The contribution here is their integration at fine scale on one stretch of coast, with the limits of each result measured.
 
 ## 2. Related work
 
@@ -28,7 +30,7 @@ Remote sensing of chlorophyll-a as a proxy for phytoplankton biomass is a mature
 
 The northern Adriatic is among the most studied basins for this topic. The Po is documented as the dominant driver of Italian-side blooms; the waters are optically complex (Case-2) near the river influence, complicating satellite retrieval. Seasonal phenology (spring peak, summer decline, mild autumn recovery) is well characterised. For the northern Adriatic, field and satellite time series show a decline in chlorophyll-a, stronger in the area influenced by the Po and consistent with lower phosphate and ammonia concentrations [12], in line with a wider decline reported for low and mid-latitude coastal waters [6]. Causal and explainable machine learning have also reached this field, with causally informed neural networks for harmful algal blooms [4] and explainable models for shellfish toxicity in the Adriatic [3]. Reproducible pipelines with calibrated probabilities, leakage-free evaluation and interactive risk viewers have recently appeared for other coastlines [5].
 
-Against this background, the present work adds: (i) the fine geographic scale (the Romagna transect area specifically); (ii) the operational, consultable system rather than a static analysis; and (iii) per-cell uncertainty quantification integrated into the product.
+Against this background, the present work adds: (i) the fine geographic scale (the Romagna transect area specifically); (ii) a system that can be run and browsed, not only a static analysis; and (iii) a prediction interval for chlorophyll in each cell.
 
 ## 3. Study area and data
 
@@ -55,17 +57,19 @@ The system is containerised (Docker Compose) and comprises a PostgreSQL/PostGIS 
 
 ### 4.2 Feature engineering
 
-Satellite chlorophyll is cleaned per cell and day by discarding physically implausible values (> 60 mg/m³, satellite artifacts) and aggregating remaining pixels with the median (robust to residual contamination). SST (a smooth field) is sampled at the nearest pixel to each cell centroid that is actually valid on almost all days, searched within ~15 km of the centroid, because the literal nearest coordinate falls on a masked (land) pixel for 3 of the 5 cells in this reprocessed product. Wind speed is the daily mean of the nearest pixel, and Po discharge is extracted as the maximum over a box on the lower Po (Pontelagoscuro to delta), which selects the river-channel pixel. Rolling medians (7, 30 days), cyclic day-of-year encodings, and distance to the Po mouth are added. Rolling windows and lags are computed within each season to avoid bridging the winter gap.
+Satellite chlorophyll is cleaned per cell and day by discarding physically implausible values (> 60 mg/m³, satellite artifacts) and aggregating remaining pixels with the median. Each cell box holds only one or two valid 1 km pixels of the gap-filled product. SST (a smooth field) is sampled at the nearest pixel to each cell centroid that is actually valid on almost all days, searched within ~15 km of the centroid, because the literal nearest coordinate falls on a masked (land) pixel for 3 of the 5 cells in this reprocessed product. Wind speed is the daily mean of the nearest pixel, and Po discharge is extracted as the maximum over a box on the lower Po (Pontelagoscuro to delta), which selects the river-channel pixel. Rolling medians (7, 30 days), cyclic day-of-year encodings, and distance to the Po mouth are added. Rolling windows and lags are computed within each season to avoid bridging the winter gap.
 
-### 4.3 Predictive model with quantified uncertainty
+### 4.3 Predictive model and risk
 
-Chlorophyll-a is predicted from exogenous drivers only (SST, wind speed, Po discharge and its 7-day lag, month, cyclic day-of-year, distance to the Po mouth), excluding past chlorophyll so that the model does not simply reproduce persistence. A LightGBM regressor is trained with a strict temporal split: train 2018–2021, calibrate 2022, test on the unseen 2023 season. Split-conformal prediction yields a 90% interval for each prediction, whose empirical coverage is checked on the test set. A per-cell **risk** is then derived as the probability that chlorophyll exceeds that cell's high threshold (local 90th percentile), estimated from the conformal residual distribution.
+Chlorophyll-a is predicted from exogenous drivers only (SST, wind speed, Po discharge and its 7-day lag, month, cyclic day-of-year, distance to the Po mouth), excluding past chlorophyll so that the model does not simply reproduce persistence. A LightGBM regressor is trained with a temporal split: train 2018–2021, calibrate 2022, test on the unseen 2023 season. Split-conformal prediction yields a 90% interval for predicted chlorophyll, with one half-width for all cells, whose coverage is checked on the test season. The model uses drivers of the same day, so it describes conditions and is not a forecast.
 
-### 4.4 Causal analysis
+A per-cell **risk** is the probability that chlorophyll exceeds the cell's high threshold (local 90th percentile, computed over all six seasons), estimated from the signed calibration residuals. No interval with a stated coverage is attached to this probability. The code also stores a band around it (`risk_lower`, `risk_upper`), which is a heuristic and is not used in this report.
 
-The causal question is the effect of (7-day-lagged) Po discharge on chlorophyll, adjusted for confounders. Four complementary approaches are used. **(A) Transparent estimate:** ordinary regression with and without confounders (season, SST), so that the change in the coefficient makes the confounding explicit. **(B) Fixed-effects robustness check:** a two-way fixed-effects regression (cell and year dummies, season and wind as controls) that absorbs any time-invariant per-cell trait and any year-specific shock common to all cells, a stricter and still linear test; standard errors are also reported clustered by cell, alongside the classical ones, since discharge and chlorophyll are autocorrelated within a cell over time. **(C) DoWhy:** an explicit DAG (confounders → treatment and → outcome; stratification declared as a mediator and not adjusted for the total effect), formal identification of the back-door adjustment set, estimation, three refutation tests (placebo treatment, random common cause, data subset), and a formal sensitivity analysis to unobserved confounding (Cinelli and Hazlett's partial-R² bound [13], benchmarked against SST) quantifying how strong a confounder never measured (currents, other river inputs, solar radiation) would need to be to overturn the estimate. **(D) Causal forest (EconML CausalForestDML):** rather than a single average effect, estimates whether the effect varies with distance to the Po mouth (spatial heterogeneity) and with year (temporal heterogeneity), using the same controls as (B).
+### 4.4 Analysis of the Po discharge
 
-Steps (B) and (D) control for season and wind but not SST, so that their results are directly comparable with each other; (A) and (C) also control for SST.
+The question is how chlorophyll changes with Po discharge seven days earlier, adjusted for confounders. The 7-day lag was chosen from the feature ranking of the predictive model on these data. **(A)** Ordinary regression with and without season and SST. **(B)** Regression with cell and year dummies, season and wind. **(C)** DoWhy: an explicit DAG (stratification declared as a mediator and not adjusted), back-door adjustment for season, SST and wind, three refutation tests (placebo treatment, random common cause, data subset) and Cinelli and Hazlett's partial-R² sensitivity bound [13]. **(D)** A causal forest (EconML CausalForestDML) to ask whether the slope varies with distance and year. (A), (B) and (C) are closely related linear regressions, so their agreement is not independent confirmation.
+
+Po discharge is a single series shared by all cells and autocorrelated in time: the 5,218 cell-days used in (B) contain only 1,049 distinct dates. Further checks (`causal/checks.py`) therefore cluster the standard errors by blocks of time, fit one regression per cell, add year-by-month effects, and look at discharge measured after the chlorophyll observation, which cannot have caused it.
 
 ## 5. Results
 
@@ -75,44 +79,57 @@ Steps (B) and (D) control for season and wind but not SST, so that their results
 
 **Figure 2.** Median chlorophyll-a per coastal cell (2018–2023), ordered by distance from the Po delta.
 
-**Prediction.** On the unseen 2023 season, the driver-based model does not outperform a next-day persistence baseline (MAE ≈ 3.34 vs 2.64 mg/m³): chlorophyll is strongly autocorrelated, and exogenous drivers explain slow, seasonal dynamics rather than the day-to-day increment. Conformal coverage on the test season is ≈ 84% (nominal 90%). Feature importances rank cyclic day-of-year, 7-day-lagged Po discharge and SST highest, followed by Po discharge; lagged Po was also prominent in the earlier single-season run.
+**Prediction.** On the unseen 2023 season the model has a lower error than the median of each cell and month in past years (MAE 3.34 vs 3.76 mg/m³) and a higher one than next-day persistence (2.64 mg/m³). Conformal coverage on the test season is 84% against a nominal 90%, between 80% and 90% by cell. The exceedance probability averaged 9.3% on 2023 while the threshold was exceeded on 16.0% of cell-days; its Brier score is 0.100, against 0.138 for a constant 10%. By split count, the leading features are day of year, 7-day-lagged discharge, SST and same-day discharge; by gain they are day of year, same-day discharge, lagged discharge and SST.
 
-**Causal effect (average).** The raw correlation between lagged Po and chlorophyll is r ≈ 0.38. The apparent effect (no controls) is +2.69 mg/m³ per +1000 m³/s; adjusting for season and SST (A) gives +2.46; the DoWhy estimate adjusting for season, SST and wind (C) gives +2.44; the two-way fixed-effects estimate (B), adjusting for season, wind, cell and year, gives +2.34, an 8% reduction from the pooled estimate using the same controls, but still positive and statistically distinguishable from zero (Table 1, Figure 3). (A) and (C), which also control for SST, are within about 5% of (B). Refutation tests for (C) behave as expected: placebo effect +0.01 (≈ 0), random common cause +2.44 (unchanged), data-subset +2.43 (stable). The sensitivity analysis for (C) finds that an unobserved confounder would need to explain more than 29.8% of the residual variance of both Po discharge and chlorophyll to bring the estimate to zero (27.9% to erase significance at the 5% level). Benchmarked against SST, a confounder as strong as SST would leave the estimate at +2.34 (95% CI +2.16, +2.52), and even three times as strong, at +2.14 (95% CI +1.98, +2.31). Over the observed discharge range (~460–3970 m³/s), the implied average effect is of order 8–9 mg/m³.
+**Po discharge and chlorophyll.** The raw correlation is r ≈ 0.38 and the slope without controls +2.69 mg/m³ per +1000 m³/s. Adjusting for season and SST (A) gives +2.46, for season, SST and wind (C) +2.44, and for season, wind, cell and year (B) +2.34. The discharge in the data ranges from 294 to 4,482 m³/s. The classical confidence intervals assume independent observations and are too narrow (Table 1, Figure 3).
 
-**Table 1.** Estimated Po effect on chlorophyll-a across methods (mg/m³ per +1000 m³/s of Po discharge).
+**Table 1.** Po discharge slope (mg/m³ of chlorophyll-a per +1000 m³/s).
 
-| Method | Estimate | 95% CI |
+| Specification and standard errors | Slope | 95% CI |
 |---|---|---|
-| Raw correlation (Po t-7 vs chlorophyll) | r = 0.38 | n/a |
-| Apparent effect (no controls) | +2.69 | +2.51, +2.87 |
-| Step A: transparent estimate (season, SST) | +2.46 | +2.27, +2.65 |
-| Step C: DoWhy (season, SST, wind) | +2.44 | +2.27, +2.62 |
-| Step B: fixed effects, classical SE (season, wind, cell + year) | +2.34 | +2.13, +2.54 |
-| Step B: fixed effects, clustered SE (by cell) | +2.34 | +1.87, +2.81 |
+| No controls, classical | +2.69 | +2.51, +2.87 |
+| (A) season, SST, classical | +2.46 | +2.27, +2.65 |
+| (C) season, SST, wind, classical | +2.44 | +2.27, +2.62 |
+| (B) season, wind, cell, year, classical | +2.34 | +2.13, +2.54 |
+| (B), clustered by cell (5) | +2.34 | +1.87, +2.81 |
+| (B), clustered by year-month | +2.34 | +1.27, +3.41 |
+| (B), clustered by year (6) | +2.34 | +1.10, +3.57 |
+| Month, year and cell dummies, clustered by year-month | +1.91 | +0.68, +3.15 |
+| Year-by-month and cell dummies, clustered by year-month | +1.37 | +0.08, +2.66 |
 
-![Causal effect estimates across methods (apparent, Step A, Step C, Step B classical and clustered SE), with 95% CI](figures/causal_effects_comparison.png)
+![Po slope under different specifications and error structures, with 95% CI](figures/causal_effects_comparison.png)
 
-**Figure 3.** Causal effect estimates across methods, with 95% confidence intervals (same data as Table 1).
+**Figure 3.** Po discharge slope by specification and error structure, with 95% confidence intervals.
 
-**Causal effect (heterogeneity).** The causal forest (D) finds a spatial pattern: the estimated effect decreases monotonically with distance from the Po mouth, from +1.74 mg/m³ per +1000 m³/s at Casalborsetti (90% CI +0.69, +2.79) and +1.14 at Lido Adriano (CI +0.24, +2.03), to statistically indistinguishable from zero at Cesenatico, Rimini and Cattolica (CIs spanning zero) (Figure 4). This is directionally consistent with a physical dilution of the river's influence with distance, though it remains a descriptive pattern over 5 cells rather than a validated general law.
+**Discharge after the observation.** The slope on lagged discharge is largest at 3 days (+2.59) and falls to +0.35 at 30 days. With past (7 days before) and future (7 days after) discharge in the same regression, the past slope is +2.08 (+1.01, +3.14) and the future one +0.97 (+0.26, +1.68); at 14 days after, the future slope is +1.08 (+0.05, +2.10). Since discharge cannot act backwards, part of the association comes from factors that persist in time and are not controlled for.
 
-![Spatial heterogeneity: estimated Po effect vs distance to the Po mouth, 90% CI](figures/spatial_heterogeneity.png)
+**Refutation and sensitivity (C).** Placebo effect +0.01, random common cause +2.44, data subset +2.43. These tests permute or subsample single days without preserving the time structure, so passing them says little here. The partial-R² bound gives a robustness value of 29.8%: an unmeasured confounder would have to explain more than that share of the residual variance of both discharge and chlorophyll to bring the estimate to zero. SST explains little of either, so a comparison with SST is a weak yardstick.
 
-**Figure 4.** Spatial heterogeneity of the Po effect: estimated effect vs distance to the Po mouth, with 90% confidence intervals (causal forest, Step D).
+**By cell.** One regression per cell, with season, wind and year, gives a positive slope everywhere (Table 2, Figure 4). In mg/m³ it is larger in the two northern cells, where chlorophyll is higher; relative to the local level it is similar in all five.
 
-The year-by-year estimates show no interpretable trend (Figure 5): confidence intervals are wide, particularly at the ends of the 2018–2023 series, and the data neither support nor rule out a link to the Adriatic oligotrophication trend [12]. No formal refutation test was run for the causal forest, making this the most exploratory of the four causal analyses.
+**Table 2.** Po discharge slope from one regression per cell, errors clustered by year-month, 95% CI.
 
-![Temporal heterogeneity: estimated Po effect by year, 90% CI](figures/temporal_heterogeneity.png)
+| Cell (north to south) | Distance to Po mouth | mg/m³ per +1000 m³/s | % per +1000 m³/s (log model) |
+|:--|--:|--:|--:|
+| Casalborsetti | 49 km | +2.87 (+1.66, +4.09) | +36 (+24, +49) |
+| Lido Adriano | 60 km | +2.94 (+1.68, +4.19) | +43 (+30, +57) |
+| Cesenatico | 84 km | +2.16 (+1.03, +3.29) | +32 (+19, +47) |
+| Rimini | 97 km | +2.02 (+0.83, +3.21) | +35 (+22, +50) |
+| Cattolica | 111 km | +1.73 (+0.70, +2.77) | +40 (+25, +58) |
 
-**Figure 5.** Temporal heterogeneity of the Po effect: estimated effect by year, with 90% confidence intervals (causal forest, Step D).
+![Po slope by cell against distance to the Po mouth, 95% CI](figures/per_cell_slopes.png)
 
-**In-situ validation.** The ARPAE-Daphne in-situ series (Section 3), independent of the satellite record in both period (2025 vs 2018-2023) and measurement method (in-situ fluorimetry vs satellite ocean-colour retrieval), reproduces the same qualitative Po-delta gradient: median chlorophyll-a is highest at Casalborsetti and lowest at Cattolica in both series (Figure 6). Lido Adriano and Cesenatico also line up in the same order. Rimini is the exception: the in-situ median (3.61 µg/l) is higher than Cesenatico's, breaking the otherwise monotonic decline that the satellite record shows; with only 24 in-situ samples per cell over a single nine-month window, it is read as sampling noise and not as a revision of the gradient.
+**Figure 4.** Po discharge slope from one regression per cell, against distance to the Po mouth.
+
+**Causal forest (D).** The forest had indicated a slope that vanishes south of the delta (+1.74 and +1.14 in the two northern cells, close to zero in the other three). That result is withdrawn. Its first stage predicts discharge from season, wind, distance and year with an out-of-fold R² of 0.80 under random folds and 0.04 when a whole year is held out: with random folds it learns the discharge of a date from the other cells. With a year held out the cell values become +0.82, +0.49, +0.33, +0.29 and +0.28, and their mean (+0.44) is far from the pooled slope. No spatial or yearly heterogeneity is reported from the forest.
+
+**In-situ validation.** The ARPAE-Daphne in-situ series (Section 3), independent of the satellite record in both period (2025 vs 2018-2023) and measurement method (in-situ fluorimetry vs satellite ocean-colour retrieval), reproduces the same qualitative Po-delta gradient: median chlorophyll-a is highest at Casalborsetti and lowest at Cattolica in both series (Figure 5). Lido Adriano and Cesenatico also line up in the same order. Rimini is the exception: the in-situ median (3.61 µg/l) is higher than Cesenatico's, breaking the otherwise monotonic decline that the satellite record shows; with only 24 in-situ samples per cell over a single nine-month window, it is read as sampling noise and not as a revision of the gradient.
 
 ![In-situ vs satellite median chlorophyll-a per coastal cell](figures/insitu_validation.png)
 
-**Figure 6.** Median chlorophyll-a per coastal cell: satellite record (2018-2023) vs ARPAE-Daphne in-situ series (January-September 2025), an independent check of the Po-delta gradient.
+**Figure 5.** Median chlorophyll-a per coastal cell: satellite record (2018-2023) vs ARPAE-Daphne in-situ series (January-September 2025), an independent check of the Po-delta gradient.
 
-**Date-matched pairing.** Comparing medians from different years cannot show whether the satellite agrees with the in-situ measurements on the same days, so the satellite ingestion was repeated for January-September 2025 and each ARPAE-Daphne sample was paired with the satellite value of the same cell on the same day. The satellite value is the median over the cell box with the same artefact filter used in the model (values above 60 mg/m³ discarded); 115 of the 120 samples have a valid pair. Agreement is measured on a log10 scale, since chlorophyll is roughly log-normal (mg/m³ and µg/l are numerically equivalent). Table 2 summarises the result.
+**Date-matched pairing.** Comparing medians from different years cannot show whether the satellite agrees with the in-situ measurements on the same days, so the satellite ingestion was repeated for January-September 2025 and each ARPAE-Daphne sample was paired with the satellite value of the same cell on the same day. The satellite value is the median over the cell box with the same artefact filter used in the model (values above 60 mg/m³ discarded); 115 of the 120 samples have a valid pair. Agreement is measured on a log10 scale, since chlorophyll is roughly log-normal (mg/m³ and µg/l are numerically equivalent). Table 3 summarises the result.
 
 | Cell (north to south) | n | Spearman | Pearson (log10) | Median ratio, satellite / in-situ |
 |:--|--:|--:|--:|--:|
@@ -123,45 +140,44 @@ The year-by-year estimates show no interpretable trend (Figure 5): confidence in
 | Cattolica | 23 | 0.76 | 0.86 | 1.96 |
 | All cells | 115 | 0.76 | 0.78 | 1.96 |
 
-**Table 2.** Same-day agreement between satellite and ARPAE-Daphne chlorophyll-a, January-September 2025. Per-sample pairs are not shown, in keeping with the terms of the data grant.
+**Table 3.** Same-day agreement between satellite and ARPAE-Daphne chlorophyll-a, January-September 2025. Per-sample pairs are not shown, in keeping with the terms of the data grant.
 
-The satellite series tracks the sampled variability: the pooled Spearman correlation is 0.76, in all five cells and in both parts of the sampling window (0.78 for January-March, n = 25; 0.67 for April-September, n = 90), with Casalborsetti and Cesenatico the weakest. In absolute terms, however, the satellite overestimates by about a factor of two (median 6.9 mg/m³ against 3.5 µg/l in-situ), with a typical error of a factor of about 2.1 (mean absolute error 0.32 in log10). The offset is not constant: the median ratio falls from 2.8 in the lowest third of in-situ values to 1.9 in the middle and 1.7 in the highest, and the log-log slope of satellite against in-situ is 0.69, so the satellite range is compressed and a single multiplicative correction would not remove it. This is consistent with the upward bias of satellite chlorophyll in near-shore Case-2 waters noted in Section 6, but this analysis cannot separate that bias from the mismatch between a cell of about 2 km and a station 500 m from the coast, or from the measurement uncertainty of fluorimetric chlorophyll.
+The satellite series tracks the sampled variability: the pooled Spearman correlation is 0.76, and it is positive in all five cells, weakest in Casalborsetti and Cesenatico, and in both parts of the sampling window (0.78 for January-March, n = 25; 0.67 for April-September, n = 90). In absolute terms, however, the satellite overestimates by about a factor of two (median 6.9 mg/m³ against 3.5 µg/l in-situ), with a typical error of a factor of about 2.1 (mean absolute error 0.32 in log10). The offset is not constant: the median ratio falls from 2.8 in the lowest third of in-situ values to 1.9 in the middle and 1.7 in the highest, and the log-log slope of satellite against in-situ is 0.69, so the satellite range is compressed and a single multiplicative correction would not remove it. This is consistent with the upward bias of satellite chlorophyll in near-shore Case-2 waters noted in Section 6, but this analysis cannot separate that bias from the mismatch between a cell of about 2 km and a station 500 m from the coast, or from the measurement uncertainty of fluorimetric chlorophyll.
 
-The 2025 satellite file needs caution. It carries the product version tag `v02QL`, whereas the 2018-2023 files carry `v02`; I have not been able to confirm what the suffix denotes and it may indicate a quick-look release that is not yet fully consolidated. Its April-September median over the coastal strip (east of 12.25°E, 43.9 to 44.6°N) is also higher (2.17 mg/m³) than in any of the six earlier seasons (0.72 to 1.77), so part of the offset above may reflect the product version rather than the retrieval method. In addition, between 28 April and 3 May 2025 the file contains implausible values of up to about 45,000 mg/m³ offshore between Cesenatico and Rimini, which the artefact filter removes. In practice, the satellite series is informative about relative variability and ranking, which is what the cell-local thresholds of the risk model rely on, but its absolute values should not be read as in-situ concentrations.
+The 2025 satellite file needs caution. It carries the product version tag `v02QL`, whereas the 2018-2023 files carry `v02`; I have not been able to confirm what the suffix denotes and it may indicate a quick-look release that is not yet fully consolidated. Its April-September median over the coastal strip (east of 12.25°E, 43.9 to 44.6°N) is also higher (2.17 mg/m³) than in any of the six earlier seasons (0.72 to 1.77), so part of the offset above may reflect the product version rather than the retrieval method. In addition, between 28 April and 3 May 2025 the file contains implausible values of up to about 45,000 mg/m³ offshore between Cesenatico and Rimini, which the artefact filter removes. In practice, the satellite series is informative about relative variability and ranking, which is what the cell-local thresholds of the risk rely on, but its absolute values should not be read as in-situ concentrations.
 
 ## 6. Discussion and limitations
 
-The results are internally coherent: a driver identified as predictively important (lagged Po) is also the treatment whose causal effect survives adjustment and refutation. Several limitations bound the interpretation.
+The association between Po discharge and chlorophyll is positive in every specification tried, but its size is uncertain and it is not identified as a causal effect. Several limitations bound the interpretation.
 
-- **Unobserved confounding.** Refutation tests assess robustness to method and data, not the existence of confounders absent from the dataset (currents, other river inputs, solar radiation). If such confounders exist, part of the estimated effect may belong to them. This is the structural limit of observational causal inference. The sensitivity analysis (Section 5) bounds, rather than eliminates, this risk: a hidden confounder would need to explain more than 29.8% of the residual variance of both treatment and outcome, far more than SST, the strongest confounder in the model: a confounder three times as strong as SST would still leave an estimate of +2.14.
-- **Temporal autocorrelation.** Discharge and chlorophyll are autocorrelated series; standard confidence intervals are consequently too narrow. Point estimates are more reliable than their stated precision. Quantified for (B): clustering standard errors by cell widens its 95% CI from (+2.13, +2.54) to (+1.87, +2.81), +131% wider, without changing the qualitative conclusion. With only 5 clusters this clustered interval is itself approximate (few-cluster asymptotics are unreliable below ~20–30 clusters), so it is read as a directional confirmation, not a precise replacement.
-- **Scale and form.** Five demonstrative cells over six seasons, with mostly linear causal specifications, make the average-effect estimates indicative rather than definitive; the causal-forest heterogeneity results (Section 5) are more exploratory still, given the small number of distinct spatial and temporal units and the absence of a formal refutation test for that method.
+- **Confounding.** Discharge measured after the observation is still associated with chlorophyll, which points to persistent factors left out of the regressions (currents, other river inputs, solar radiation, or slower weather patterns). The refutation tests do not address this.
+- **Temporal dependence.** All cells share one discharge series, and both series are autocorrelated. Intervals clustered by blocks of time are several times wider than the classical ones, and even they rest on few blocks.
+- **Scale and form.** Five demonstrative cells of one or two satellite pixels, six seasons, linear specifications.
+- **Discharge data.** GloFAS is a model reanalysis; it has not been compared here with gauge measurements on the Po.
 - **SST sampling.** SST comes from the nearest valid pixel within ~15 km of each cell and not from the cell itself, because the nearest pixel is masked for 3 of the 5 cells.
 - **Satellite retrieval.** Near-shore Case-2 waters tend to bias satellite chlorophyll upward. The ARPAE-Daphne in-situ series (Section 5) confirms this: on the same days the satellite tracks the in-situ variability (Spearman 0.76) but overestimates the absolute level by about a factor of two, more at low concentrations than at high ones. The comparison covers a single season, the 2025 satellite file carries a different product version tag (`v02QL`) from the earlier years, and a cell of about 2 km is compared with a station 500 m from the coast, so the size of the bias is indicative; no calibration has been fitted and absolute chlorophyll values from the satellite series should not be read as in-situ concentrations.
-- **Prediction.** At daily resolution the model does worse than persistence, and its intervals cover 84% of test observations against a nominal 90%. The system is useful for its operational form and its causal analysis more than for forecast accuracy.
-
-The results are therefore estimates that hold under the stated assumptions, not demonstrated causal effects.
+- **Prediction and risk.** The model does worse than next-day persistence, uses drivers of the same day, and its chlorophyll intervals cover 84% against a nominal 90%. The exceedance probability has no uncertainty interval and was too low on the test season.
+- **System.** It runs locally on historical data (2018–2023). There is no automatic update and no public deployment, so the map does not show current conditions.
 
 ## 7. Conclusions and future work
 
-This report presents an integrated, reproducible system for coastal bloom-risk estimation on the Romagna coast, combining open remote-sensing and reanalysis data, an uncertainty-aware predictive model, and an explicit causal analysis of Po influence.
+This report presents a reproducible system that combines open remote-sensing and reanalysis data, a predictive model with intervals for chlorophyll, and an analysis of how chlorophyll relates to Po discharge. The association is positive along the whole stretch of coast studied; its causal size is not established.
 
-**Future work.** The date-matched comparison should be repeated with a consolidated 2025 satellite release and with in-situ samples from further seasons, to separate retrieval bias from product-version effects and to fit a calibration that a single season cannot support. Other steps are to obtain functional-group labels from ARPAE-Daphne, to extend the record to more seasons for both prediction and causal estimation, and to move the demonstrative grid toward the official transects.
+**Future work.** A causal design that does not rest on one shared series is needed, for instance one built around floods and droughts, or with more cells differing in their exposure to the river plume. The exceedance probability needs an interval of its own. The date-matched comparison should be repeated with a consolidated 2025 satellite release and with in-situ samples from further seasons. Other steps are to obtain functional-group labels from ARPAE-Daphne and to move the demonstrative grid toward the official transects.
 
 ## Data and code availability
 
-Source code: https://github.com/antoniorotundo2/adriatic-bloom-risk (MIT license). Raw data are not redistributed; the satellite and reanalysis sources are reproducible from the ingestion scripts using free Copernicus Marine, Climate Data Store and Early Warning Data Store accounts. The ARPAE-Daphne in-situ series (temperature, transparency, chlorophyll-a; Section 3) was obtained under D.Lgs. 195/2005 from the Struttura Oceanografica Daphne and is not redistributed here, per the terms of that grant (the pairing in Section 5 is reproducible by anyone holding the series, with `make ingest-2025` and `make validate-insitu`); it is available on request directly from ARPAE. Any study or publication using it must credit Arpae - Agenzia regionale per la prevenzione, l'ambiente e l'energia dell'Emilia-Romagna, Struttura Oceanografica Daphne, and a copy of the resulting product must be sent to that office.
+Source code: https://github.com/antoniorotundo2/adriatic-bloom-risk (MIT license). Raw data are not redistributed; the satellite and reanalysis sources are reproducible from the ingestion scripts using free Copernicus Marine, Climate Data Store and Early Warning Data Store accounts. The ARPAE-Daphne in-situ series (temperature, transparency, chlorophyll-a; Section 3) was obtained under D.Lgs. 195/2005 from the Struttura Oceanografica Daphne and is not redistributed here, per the terms of that grant (the pairing in Section 5 is reproducible by anyone holding the series, with `make ingest-2025` and `make validate-insitu`; the checks of Section 5 are run by `make checks`); it is available on request directly from ARPAE. Any study or publication using it must credit Arpae - Agenzia regionale per la prevenzione, l'ambiente e l'energia dell'Emilia-Romagna, Struttura Oceanografica Daphne, and a copy of the resulting product must be sent to that office.
 
 ## How to cite
 
-Rotundo, A. (2026). Adriatic Bloom Risk: an operational geospatial system for phytoplankton bloom-risk estimation with quantified uncertainty and a causal analysis of Po river influence on the Romagna coast. Zenodo. https://doi.org/10.5281/zenodo.21204038
+Rotundo, A. (2026). Adriatic Bloom Risk: a geospatial system for phytoplankton bloom-risk estimation and an analysis of Po river influence on the Romagna coast. Zenodo. https://doi.org/10.5281/zenodo.21204038
 
 ```bibtex
 @techreport{rotundo2026adriatic,
   author = {Rotundo, Antonio},
-  title  = {Adriatic Bloom Risk: an operational geospatial system for
-            phytoplankton bloom-risk estimation with quantified
-            uncertainty and a causal analysis of Po river influence
+  title  = {Adriatic Bloom Risk: a geospatial system for phytoplankton
+            bloom-risk estimation and an analysis of Po river influence
             on the Romagna coast},
   year   = {2026},
   doi    = {10.5281/zenodo.21204038},

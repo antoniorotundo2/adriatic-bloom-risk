@@ -57,17 +57,28 @@ def standard_errors(df):
         line(label, clustered(POOLED, df, groups))
 
 
-def per_cell(df):
-    print("\n2) One regression per cell, nearest to farthest from the Po mouth")
-    print("   left: mg/m^3 per +1000 m^3/s; right: % change from a log10 model")
+def per_cell_slopes(df):
+    """One regression per cell, nearest to farthest from the Po mouth. Slope in
+    mg/m^3 and, from a log10 model, % change, both per +1000 m^3/s."""
+    rows = []
     for code, dist in by_distance(df).items():
         g = df[df["cell_code"] == code]
         lin = clustered(f"chl ~ po_k + {CONTROLS} + C(year)", g, month_of(g))
         log = clustered(f"np.log10(chl) ~ po_k + {CONTROLS} + C(year)", g, month_of(g))
         lo, hi = lin.conf_int().loc["po_k"]
-        pct = [100 * (10 ** v - 1) for v in (log.params["po_k"], *log.conf_int().loc["po_k"])]
-        print(f"  {code} ({dist:5.1f} km)  {lin.params['po_k']:+.2f} [{lo:+.2f}, {hi:+.2f}]"
-              f"   {pct[0]:+.0f}% [{pct[1]:+.0f}, {pct[2]:+.0f}]")
+        pct, pct_lo, pct_hi = (100 * (10 ** v - 1) for v in
+                               (log.params["po_k"], *log.conf_int().loc["po_k"]))
+        rows.append({"cell_code": code, "dist_po_km": dist, "slope": lin.params["po_k"],
+                     "lo": lo, "hi": hi, "pct": pct, "pct_lo": pct_lo, "pct_hi": pct_hi})
+    return pd.DataFrame(rows)
+
+
+def per_cell(df):
+    print("\n2) One regression per cell, nearest to farthest from the Po mouth")
+    print("   left: mg/m^3 per +1000 m^3/s; right: % change from a log10 model")
+    for r in per_cell_slopes(df).itertuples():
+        print(f"  {r.cell_code} ({r.dist_po_km:5.1f} km)  {r.slope:+.2f} [{r.lo:+.2f}, {r.hi:+.2f}]"
+              f"   {r.pct:+.0f}% [{r.pct_lo:+.0f}, {r.pct_hi:+.0f}]")
 
 
 def lag_profile(df):

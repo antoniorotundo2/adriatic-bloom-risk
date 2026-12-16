@@ -1,23 +1,21 @@
 """
 Causal layer - figures for the technical report and README.
 
-Regenerates the 6 figures referenced in docs/technical-report.md from the
-current data/processed/features.csv. It calls the fit() functions of Steps A-D,
-so the figures match the numbers those scripts print.
+Regenerates the 5 figures referenced in docs/technical-report.md from the
+current data/processed/features.csv. It calls the fit() functions of Steps A-C
+and the helpers in checks.py, so the figures match the printed numbers.
 
-  1. Chlorophyll gradient from the Po delta southward.
-  2. Causal effect estimates across methods (apparent, A, B classical/
-     clustered, C), with 95% CI.
-  3. Spatial heterogeneity (Step D): effect vs distance to the Po mouth.
-  4. Temporal heterogeneity (Step D): effect by year.
-  5. System architecture diagram (static redraw of the Mermaid flowchart in
+  1. System architecture diagram (static redraw of the Mermaid flowchart in
      the main README, for the PDF/Zenodo export where Mermaid doesn't render).
-  6. In-situ validation: satellite (2018-2023) vs ARPAE-Daphne in-situ
-     (Jan-Sep 2025) median chlorophyll-a per cell, an independent spatial
-     check of the Po gradient with a different measurement method.
+  2. Chlorophyll gradient from the Po delta southward.
+  3. Po slope under different specifications and error structures, 95% CI.
+  4. Po slope from one regression per cell, 95% CI.
+  5. In-situ validation: satellite (2018-2023) vs ARPAE-Daphne in-situ
+     (Jan-Sep 2025) median chlorophyll-a per cell.
 
-Run (after `make features` and with the Step A-D data already computable):
-  python causal/plots.py
+The causal forest (Step D) is not plotted: see checks.py, item 5.
+
+Run (after `make features`):  python causal/plots.py
 """
 
 import os
@@ -28,7 +26,7 @@ matplotlib.use("Agg")
 import a_transparent_estimate as step_a
 import b_fixed_effects as step_b
 import c_dowhy_estimate as step_c
-import d_causal_forest as step_d
+import checks
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -101,11 +99,11 @@ def fig_insitu_validation():
 
 
 def fig_causal_effects():
-    """Forest plot of the single-average-effect estimates. Step C's CI comes
-    from the sensitivity analysis's own standard error, since both operate
-    on the same underlying backdoor.linear_regression fit."""
+    """Pooled Po slope across specifications. Step C's CI comes from the
+    sensitivity analysis's own standard error, since both operate on the same
+    underlying backdoor.linear_regression fit."""
     _, m_naive, m_adj = step_a.fit()
-    _, _pooled, fe_model, fe_model_clustered = step_b.fit()
+    df_b, _pooled, fe_model, fe_model_clustered = step_b.fit()
     _, _, _, estimate_c, sensitivity_c = step_c.fit()
 
     rows = []
@@ -124,10 +122,20 @@ def fig_causal_effects():
     add("Step C, DoWhy (season, SST, wind)", eff, eff - 1.96 * se, eff + 1.96 * se)
 
     b, (lo, hi) = fe_model.params["po_k"], fe_model.conf_int().loc["po_k"]
-    add("Step B, fixed effects (classical SE)", b, lo, hi)
+    add("Step B, fixed effects (classical)", b, lo, hi)
 
     b, (lo, hi) = fe_model_clustered.params["po_k"], fe_model_clustered.conf_int().loc["po_k"]
-    add("Step B, fixed effects (clustered SE)", b, lo, hi)
+    add("Step B, clustered by cell", b, lo, hi)
+
+    month = df_b["ts"].dt.strftime("%Y-%m")
+    by_month = checks.clustered(checks.POOLED, df_b, month)
+    b, (lo, hi) = by_month.params["po_k"], by_month.conf_int().loc["po_k"]
+    add("Step B, clustered by year-month", b, lo, hi)
+
+    strict = checks.clustered("chl ~ po_k + wind_speed + C(cell_code) + C(ym)",
+                              df_b.assign(ym=month), month)
+    b, (lo, hi) = strict.params["po_k"], strict.conf_int().loc["po_k"]
+    add("Year x month effects, clustered", b, lo, hi)
 
     rows = rows[::-1]  # top-to-bottom reading order in the plot
     names = [r[0] for r in rows]
@@ -142,46 +150,36 @@ def fig_causal_effects():
     ax.axvline(0, color="gray", linewidth=1, linestyle="--")
     ax.set_yticks(list(y))
     ax.set_yticklabels(names)
-    ax.set_xlabel("Estimated Po effect on chlorophyll (mg/m³ per +1000 m³/s)")
-    ax.set_title("Causal effect estimates across methods, with 95% CI")
+    ax.set_xlabel("Po slope (mg/m³ of chlorophyll per +1000 m³/s)")
+    ax.set_title("Po slope by specification and error structure, 95% CI")
     _style_ax(ax)
     fig.tight_layout()
     fig.savefig(f"{OUT_DIR}/causal_effects_comparison.png", dpi=150)
     plt.close(fig)
 
 
-def fig_spatial_heterogeneity(cells):
+def fig_per_cell_slopes():
+    df = step_b.fit()[0]
+    df["year"] = df["year"].astype(int)
+    cells = checks.per_cell_slopes(df)
+
     fig, ax = plt.subplots(figsize=(7, 4.5))
-    labels = [CELL_LABELS[c] for c in cells.index]
-    yerr = [cells["effect"] - cells["lo"], cells["hi"] - cells["effect"]]
-    ax.errorbar(cells["dist_po_km"], cells["effect"], yerr=yerr, fmt="o-",
+    yerr = [cells["slope"] - cells["lo"], cells["hi"] - cells["slope"]]
+    ax.errorbar(cells["dist_po_km"], cells["slope"], yerr=yerr, fmt="o",
                 color="#A23B72", capsize=4, markersize=6)
     ax.axhline(0, color="gray", linewidth=1, linestyle="--")
-    for x, y, lbl in zip(cells["dist_po_km"], cells["effect"], labels):
-        ax.annotate(lbl, (x, y), textcoords="offset points", xytext=(0, 10),
-                    ha="center", fontsize=8)
+    for r in cells.itertuples():
+        ax.annotate(CELL_LABELS[r.cell_code], (r.dist_po_km, r.slope),
+                    textcoords="offset points", fontsize=8,
+                    xytext=(-6, 4) if r.cell_code == "cb_05" else (6, 4),
+                    ha="right" if r.cell_code == "cb_05" else "left")
+    ax.set_xlim(30, 128)
     ax.set_xlabel("Distance to the Po mouth (km)")
-    ax.set_ylabel("Estimated Po effect (mg/m³ per +1000 m³/s)")
-    ax.set_title("Spatial heterogeneity of the Po effect (Step D, causal forest)")
+    ax.set_ylabel("Po slope (mg/m³ per +1000 m³/s)")
+    ax.set_title("Po slope from one regression per cell, 95% CI")
     _style_ax(ax)
     fig.tight_layout()
-    fig.savefig(f"{OUT_DIR}/spatial_heterogeneity.png", dpi=150)
-    plt.close(fig)
-
-
-def fig_temporal_heterogeneity(years):
-    fig, ax = plt.subplots(figsize=(7, 4.5))
-    yerr = [years["effect"] - years["lo"], years["hi"] - years["effect"]]
-    ax.errorbar(years["year_num"], years["effect"], yerr=yerr, fmt="o-",
-                color="#F18F01", capsize=4, markersize=6)
-    ax.axhline(0, color="gray", linewidth=1, linestyle="--")
-    ax.set_xlabel("Year")
-    ax.set_ylabel("Estimated Po effect (mg/m³ per +1000 m³/s)")
-    ax.set_title("Temporal heterogeneity of the Po effect (Step D, causal forest)")
-    ax.set_xticks(years["year_num"])
-    _style_ax(ax)
-    fig.tight_layout()
-    fig.savefig(f"{OUT_DIR}/temporal_heterogeneity.png", dpi=150)
+    fig.savefig(f"{OUT_DIR}/per_cell_slopes.png", dpi=150)
     plt.close(fig)
 
 
@@ -194,11 +192,11 @@ def fig_architecture():
     boxes = {
         "A": (5.5, 10.1, "Public data sources\nCopernicus Marine · ERA5 · GloFAS", 4.6, 0.9),
         "B": (5.5, 8.5, "Feature pipeline\nxarray, pandas", 3.2, 0.9),
-        "C": (3.7, 6.6, "Predictive model\nLightGBM + conformal prediction\n(point estimate + CI, always together)", 5.8, 1.15),
-        "D": (3.7, 4.7, "PostGIS\ncoastal cells, stations, predictions\nwith native uncertainty", 5.8, 1.0),
+        "C": (3.7, 6.6, "Predictive model\nLightGBM + conformal prediction\n(90% interval for chlorophyll)", 5.8, 1.15),
+        "D": (3.7, 4.7, "PostGIS\ncoastal cells, stations, predictions", 5.8, 1.0),
         "E": (3.7, 2.9, "FastAPI\n/api/risk · /api/stations · /api/chlorophyll → GeoJSON", 5.8, 0.9),
-        "F": (3.7, 1.1, "Leaflet web map\ncolour = risk, hatching = uncertainty", 4.8, 0.9),
-        "G": (9.5, 6.6, "Causal layer (causal/)\nA: transparent · B: fixed effects\nC: DoWhy + refuters · D: causal forest", 4.8, 1.15),
+        "F": (3.7, 1.1, "Leaflet web map\nrisk and chlorophyll by cell", 4.8, 0.9),
+        "G": (9.5, 6.6, "Causal layer (causal/)\nA: transparent · B: fixed effects\nC: DoWhy · D: causal forest · checks", 4.8, 1.15),
     }
 
     fig, ax = plt.subplots(figsize=(9.5, 8))
@@ -233,25 +231,16 @@ def fig_architecture():
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
 
-    print("Figure 1/6: system architecture...")
-    fig_architecture()
+    for number, (name, draw) in enumerate((
+            ("system architecture", fig_architecture),
+            ("chlorophyll gradient", fig_chlorophyll_gradient),
+            ("Po slope by specification", fig_causal_effects),
+            ("Po slope by cell", fig_per_cell_slopes),
+            ("in-situ validation", fig_insitu_validation)), start=1):
+        print(f"Figure {number}/5: {name}...")
+        draw()
 
-    print("Figure 2/6: chlorophyll gradient...")
-    fig_chlorophyll_gradient()
-
-    print("Figure 3/6: causal effect comparison...")
-    fig_causal_effects()
-
-    print("Figure 4/6 & 5/6: heterogeneity (fitting the causal forest)...")
-    df = step_d.load()
-    cells, years = step_d.fit_and_get_effects(df)
-    fig_spatial_heterogeneity(cells)
-    fig_temporal_heterogeneity(years)
-
-    print("Figure 6/6: in-situ validation...")
-    fig_insitu_validation()
-
-    print(f"\nWrote 6 figures to {OUT_DIR}/")
+    print(f"\nWrote 5 figures to {OUT_DIR}/")
 
 
 if __name__ == "__main__":

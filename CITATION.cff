@@ -26,7 +26,7 @@ keywords:
   - Po river
 references:
   - type: report
-    title: "Adriatic Bloom Risk: an operational geospatial system for phytoplankton bloom-risk estimation with quantified uncertainty and a causal analysis of Po river influence on the Romagna coast"
+    title: "Adriatic Bloom Risk: a geospatial system for phytoplankton bloom-risk estimation and an analysis of Po river influence on the Romagna coast"
     authors:
       - family-names: Rotundo
         given-names: Antonio

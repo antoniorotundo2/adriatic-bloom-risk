@@ -5,26 +5,26 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A geospatial information system that combines free satellite data and in-situ
-monitoring to map the phytoplankton bloom risk along the Romagna coast (northern Adriatic), with an
-uncertainty interval on every prediction, and a causal analysis of the
-effect of the Po river discharge on chlorophyll.
+monitoring to map the phytoplankton bloom risk along the Romagna coast (northern
+Adriatic), with a prediction interval for chlorophyll in each cell and an
+analysis of how chlorophyll relates to the Po river discharge.
 
 > **Technical report:** a working-paper writeup of this project (method, results, positioning and limitations) is available at [`docs/technical-report.md`](docs/technical-report.md), and as a citable preprint on Zenodo (DOI above).
 
 ![Web map: per-cell bloom risk and real Copernicus chlorophyll along the Romagna coast](docs/webmap.png)
 
-*Interactive web map: model-estimated bloom risk and real Copernicus Marine chlorophyll-a per coastal cell, with the detail panel showing the prediction, its 90% interval and the cell threshold.*
+*Interactive web map (2023 data): model-estimated bloom risk per coastal cell, with the Copernicus Marine chlorophyll-a layer available from the selector. The detail panel shows the risk, the chlorophyll prediction with its 90% interval and the cell threshold.*
 
 ## Architecture
 
 ```mermaid
 flowchart TD
     A["Public data sources<br/>Copernicus Marine · ERA5 · GloFAS"] --> B["Feature pipeline<br/>xarray, pandas"]
-    B --> C["Predictive model<br/>LightGBM + conformal prediction<br/>(point estimate + confidence interval, always together)"]
-    C --> D["PostGIS<br/>coastal cells, stations, predictions with native uncertainty"]
+    B --> C["Predictive model<br/>LightGBM + conformal prediction<br/>(90% interval for chlorophyll)"]
+    C --> D["PostGIS<br/>coastal cells, stations, predictions"]
     D --> E["FastAPI<br/>/api/risk · /api/stations · /api/chlorophyll → GeoJSON"]
-    E --> F["Leaflet web map<br/>colour = risk, hatching = uncertainty"]
-    B --> G["Causal layer (causal/)<br/>A: transparent estimate · B: fixed effects<br/>C: DoWhy + refuters · D: causal forest"]
+    E --> F["Leaflet web map<br/>risk and chlorophyll by cell"]
+    B --> G["Causal layer (causal/)<br/>A: transparent estimate · B: fixed effects<br/>C: DoWhy + refuters · D: causal forest · checks"]
 ```
 
 ## Requirements
@@ -138,7 +138,7 @@ Anyone can request it directly from the ARPAE-Daphne oceanographic unit.
 - [x] LightGBM + conformal, derived risk, real predictions on the map
 - [x] Multi-year scaling: ingestion and features over several seasons, tested on an unseen year
 - [x] Po effect estimate (`causal/`, Steps A to C: transparent regression, fixed effects, DoWhy with refuters)
-- [x] Effect heterogeneity (`causal/`, Step D: causal forest); the effect is concentrated near the Po delta, with no temporal trend
+- [x] Effect heterogeneity (`causal/`, Step D: causal forest); its results did not hold up and are not reported
 - [x] Show the date of the displayed data on the map.
 - [x] State in the legend that the cells and grid are a demonstrative simplification (not the real transects).
 - [x] Show the data period in the map header
@@ -148,14 +148,20 @@ Anyone can request it directly from the ARPAE-Daphne oceanographic unit.
 The methods are not new: gradient boosting, conformal prediction and causal ML
 are established and have already been applied to algal blooms. What the project
 adds is a fine geographic scale (the Romagna coast rather than the whole
-Adriatic), a public system that can be browsed, and a validated interval on every
-prediction.
+Adriatic) and a system that can be run and browsed.
 
-Limits: remote sensing estimates chlorophyll, not species. The northern Adriatic
-coastal waters are optically complex (Case-2) and need local calibration; the
-2025 ARPAE comparison in the technical report shows the satellite value
-overestimating by about a factor of two. Observational causal estimates assume
-no unobserved confounding, and the report discusses how far that holds.
+Limits:
+
+- Remote sensing estimates chlorophyll, not species.
+- The coastal waters are optically complex (Case-2) and need local calibration;
+  in the 2025 ARPAE comparison the satellite value is about twice the in-situ one.
+- The model has a higher error than next-day persistence, and its 90% interval
+  covers 84% of the test season. The risk probability has no uncertainty
+  interval.
+- The link between Po discharge and chlorophyll is an association: confounding
+  remains, and the report does not present it as a causal effect.
+- The system runs locally on 2018-2023 data. There is no automatic update and no
+  public deployment.
 
 ## License
 
