@@ -59,6 +59,19 @@ def check_coverage(df):
     return True
 
 
+def build_forest(cv=3, seed=42):
+    """The causal forest, also used by causal/checks.py with other settings."""
+    return CausalForestDML(
+        model_y=GradientBoostingRegressor(n_estimators=200, max_depth=3, random_state=seed),
+        model_t=GradientBoostingRegressor(n_estimators=200, max_depth=3, random_state=seed),
+        n_estimators=500,
+        min_samples_leaf=20,
+        max_depth=5,
+        cv=cv,
+        random_state=seed,
+    )
+
+
 def fit_and_get_effects(df):
     """Fit the causal forest and compute the by-cell and by-year heterogeneity
     tables. Returns (cells_df, years_df), each with an 'effect'/'lo'/'hi'
@@ -68,15 +81,7 @@ def fit_and_get_effects(df):
     W = df[CONTROLS].values
     X = df[HETEROGENEITY].values
 
-    est = CausalForestDML(
-        model_y=GradientBoostingRegressor(n_estimators=200, max_depth=3, random_state=42),
-        model_t=GradientBoostingRegressor(n_estimators=200, max_depth=3, random_state=42),
-        n_estimators=500,
-        min_samples_leaf=20,
-        max_depth=5,
-        cv=3,
-        random_state=42,
-    )
+    est = build_forest()
     est.fit(Y, Tt, X=X, W=W)
 
     # --- Heterogeneity by cell (average distance-to-Po per cell) -----------

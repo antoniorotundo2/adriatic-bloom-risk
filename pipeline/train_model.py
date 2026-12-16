@@ -70,14 +70,29 @@ def temporal_split(df):
     return train, calib, test
 
 
+def build_model():
+    """The LightGBM regressor, also used by pipeline/model_checks.py."""
+    return lgb.LGBMRegressor(
+        n_estimators=200, learning_rate=0.05, num_leaves=15,
+        min_child_samples=20, subsample=0.8, colsample_bytree=0.8,
+        random_state=42, verbose=-1)
+
+
+def risk_band(exceed, chl_lo, chl_hi, tau):
+    """
+    Band around the exceedance probability, widened with the chlorophyll
+    interval. It is a heuristic: not a conformal or confidence interval, and
+    it has no stated coverage.
+    """
+    wnorm = min(1.0, (chl_hi - chl_lo) / max(tau, 0.1))
+    return max(0.0, exceed - 0.5 * wnorm), min(1.0, exceed + 0.5 * wnorm)
+
+
 def main():
     df = load()
     train, calib, test = temporal_split(df)
 
-    model = lgb.LGBMRegressor(
-        n_estimators=200, learning_rate=0.05, num_leaves=15,
-        min_child_samples=20, subsample=0.8, colsample_bytree=0.8,
-        random_state=42, verbose=-1)
+    model = build_model()
     model.fit(train[DRIVER_FEATURES], train["chl"])
 
     # --- Conformal calibration: signed residuals on the calibration set ---
@@ -116,10 +131,7 @@ def main():
         tau = thr[cell_code]
         # Risk = P(chlorophyll > cell threshold), estimated from conformal residuals
         exceed = float(np.mean((yhat + calib_resid) > tau))
-        # Risk band: widens when the chlorophyll prediction is uncertain
-        wnorm = min(1.0, (chl_hi - chl_lo) / max(tau, 0.1))
-        risk_lo = max(0.0, exceed - 0.5 * wnorm)
-        risk_hi = min(1.0, exceed + 0.5 * wnorm)
+        risk_lo, risk_hi = risk_band(exceed, chl_lo, chl_hi, tau)
         rows.append({
             "cell_id": int(r["cell_id"]), "ts": pd.to_datetime(r["ts"]).date(),
             "risk_estimate": round(float(exceed), 3), "risk_lower": round(float(risk_lo), 3),

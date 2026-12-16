@@ -1,4 +1,4 @@
-.PHONY: install run stop stop-clear ingest ingest-2025 validate-insitu features train causal test
+.PHONY: install run stop stop-clear ingest ingest-2025 validate-insitu features train causal checks test
 
 # Create the virtualenv and install the pipeline dependencies
 install:
@@ -52,6 +52,11 @@ causal:
 	.venv/bin/python causal/c_dowhy_estimate.py
 	.venv/bin/python causal/d_causal_forest.py
 	.venv/bin/python causal/plots.py
+
+# Stress tests of the model and causal results (needs features; see the script headers)
+checks:
+	.venv/bin/python pipeline/model_checks.py
+	.venv/bin/python causal/checks.py
 
 # Run the test suite
 test:

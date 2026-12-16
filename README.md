@@ -97,6 +97,7 @@ make ingest-2025 # 2025 Jan-Sep into data/raw/validation_2025 (for the in-situ c
 make validate-insitu # pair satellite chlorophyll with ARPAE samples (needs ingest-2025 and the ARPAE xlsx)
 make features    # build the feature table
 make train       # train the model, write predictions, replace the demo data
+make checks      # stress tests of the model and causal results (needs make features)
 make run         # rebuild the API to serve the new predictions
 ```
 
